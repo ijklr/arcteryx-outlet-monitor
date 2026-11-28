@@ -18,10 +18,11 @@ Zero-dependency Python 3 + GitHub Actions monitors that check top backpack maker
 |---|---|---|
 | **Patagonia & The North Face** *(via Evo)* | **>= 60% off** | `evo.com` backpack/daypack/travel/sale collections |
 | **Patagonia & The North Face** *(via Sports Basement)* | **>= 60% off** | `shop.sportsbasement.com` daypack/travel/hiking collections |
-| **Evergoods** | **>= 25% off** | `evergoods.us/products.json` |
-| **Aer** | **>= 20% off** | `aersf.com/products.json` |
-| **Able Carry** | **>= 15% off** | `ablecarry.com/products.json` |
-| **Peak Design** | **>= 30% off** | `peakdesign.com/collections/{backpacks,overstock}` |
+| **Evergoods** | **>= 40% off** | `evergoods.us/products.json` |
+| **Aer** | **>= 30% off** | `aersf.com/products.json` |
+| **Able Carry** | **>= 30% off** | `ablecarry.com/products.json` |
+| **Peak Design** | **>= 40% off** | `peakdesign.com/collections/{backpacks,overstock}` |
+| **Black Ember** | **>= 50% off** | `blackember.com/products.json` |
 
 Edit `SOURCES` or `EXCLUDE_KEYWORDS` at the top of `brands_monitor.py` (or `monitor.py`) to tune thresholds or exclusions.
 

@@ -3,10 +3,11 @@
 
 Monitors:
   - Patagonia & The North Face via Evo and Sports Basement (>= 60% off)
-  - Evergoods (>= 25% off)
-  - Aer (>= 20% off)
-  - Able Carry (>= 15% off)
-  - Peak Design (>= 30% off)
+  - Evergoods (>= 40% off)
+  - Aer (>= 30% off)
+  - Able Carry (>= 30% off)
+  - Peak Design (>= 40% off)
+  - Black Ember (>= 50% off)
 
 Deduplicates alerts via brands_state.json and sends grouped plain-text + HTML
 alerts over Gmail SMTP SSL (smtp.gmail.com:465).
@@ -63,7 +64,8 @@ class SourceConfig:
     min_discount_pct: float  # Inclusive threshold (>= min_discount_pct)
     collections: tuple[str, ...] = ()
     allowed_vendors: tuple[str, ...] = ()  # Empty = accept all vendors from store
-    allowed_product_types: tuple[str, ...] = ()  # Empty = use title/exclusion rules
+    allowed_product_types: tuple[str, ...] = ()  # Empty = use title/tag/exclusion rules
+    required_tags: tuple[str, ...] = ()  # If non-empty, product tags must contain at least one
     allow_empty_product_type_with_pack: bool = False
     require_backpack_word: bool = False
 
@@ -93,7 +95,7 @@ SOURCES: tuple[SourceConfig, ...] = (
         display_name="Evergoods",
         kind="shopify_all",
         base_url="https://evergoods.us",
-        min_discount_pct=25.0,
+        min_discount_pct=40.0,
         allowed_product_types=("backpack",),
     ),
     SourceConfig(
@@ -101,7 +103,7 @@ SOURCES: tuple[SourceConfig, ...] = (
         display_name="Aer",
         kind="shopify_all",
         base_url="https://aersf.com",
-        min_discount_pct=20.0,
+        min_discount_pct=30.0,
         allowed_product_types=("backpacks",),
         allow_empty_product_type_with_pack=True,
     ),
@@ -110,7 +112,7 @@ SOURCES: tuple[SourceConfig, ...] = (
         display_name="Able Carry",
         kind="shopify_all",
         base_url="https://ablecarry.com",
-        min_discount_pct=15.0,
+        min_discount_pct=30.0,
         allowed_product_types=("backpack",),
     ),
     SourceConfig(
@@ -118,9 +120,17 @@ SOURCES: tuple[SourceConfig, ...] = (
         display_name="Peak Design",
         kind="peakdesign_remix",
         base_url="https://www.peakdesign.com",
-        min_discount_pct=30.0,
+        min_discount_pct=40.0,
         collections=("backpacks", "overstock"),
         require_backpack_word=True,
+    ),
+    SourceConfig(
+        source_id="blackember",
+        display_name="Black Ember",
+        kind="shopify_all",
+        base_url="https://blackember.com",
+        min_discount_pct=50.0,
+        required_tags=("backpack",),
     ),
 )
 
@@ -240,12 +250,14 @@ def check_product_eligible(
     title: str,
     product_type: str = "",
     vendor: str = "",
+    tags: list[str] | tuple[str, ...] = (),
 ) -> tuple[bool, str]:
     """Return (is_eligible, skip_reason) for a product under a given source."""
     title_clean = title.strip()
     title_lower = title_clean.lower()
     ptype_lower = product_type.strip().lower()
     vendor_lower = vendor.strip().lower()
+    tags_lower = {str(t).strip().lower() for t in tags if t is not None}
 
     if not title_lower:
         return False, "empty title"
@@ -255,6 +267,9 @@ def check_product_eligible(
 
     if ptype_lower in EXCLUDED_PRODUCT_TYPES:
         return False, f"excluded product_type '{product_type}'"
+
+    if source.required_tags and not any(t.lower() in tags_lower for t in source.required_tags):
+        return False, f"missing required tag from {source.required_tags}"
 
     if source.allowed_product_types:
         if ptype_lower in source.allowed_product_types:
@@ -384,7 +399,17 @@ def _extract_shopify_deals(
         product_type = str(prod.get("product_type") or "").strip()
         vendor = str(prod.get("vendor") or source.display_name).strip()
 
-        ok, _ = check_product_eligible(source, title, product_type=product_type, vendor=vendor)
+        tags = prod.get("tags") or ()
+        if isinstance(tags, str):
+            tags = [t.strip() for t in tags.split(",") if t.strip()]
+
+        ok, _ = check_product_eligible(
+            source,
+            title,
+            product_type=product_type,
+            vendor=vendor,
+            tags=tags,
+        )
         if not ok or not handle:
             continue
 
@@ -906,7 +931,7 @@ def run_monitor(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Monitor multi-brand backpack deals (Patagonia/TNF via Evo & Sports Basement, Evergoods, Aer, Able Carry, Peak Design)."
+        description="Monitor multi-brand backpack deals (Patagonia/TNF via Evo & Sports Basement, Evergoods, Aer, Able Carry, Peak Design, Black Ember)."
     )
     parser.add_argument(
         "--dry-run",
