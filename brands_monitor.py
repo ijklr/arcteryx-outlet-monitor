@@ -267,6 +267,33 @@ SOURCES: tuple[SourceConfig, ...] = (
         min_discount_pct=25.0,
         collections=("backpacks",),
     ),
+    SourceConfig(
+        source_id="watchlist",
+        display_name="Direct Watchlist",
+        kind="shopify_watchlist",
+        base_url="",
+        min_discount_pct=0.0,
+    ),
+)
+
+
+@dataclasses.dataclass(frozen=True)
+class WatchlistItem:
+    url: str  # Direct Shopify product URL (e.g. https://evergoods.us/products/civic-bookbag-22l)
+    source_id: str  # Parent source_id so alerts deduplicate if item reappears in /products.json
+    brand: str
+    min_discount_pct: float = 0.0  # 0.0 = alert on any restock; >0 = require >= this % off
+
+
+# Easy-to-edit direct Shopify product URLs polled every run even when unlisted
+# from /products.json (catches silent restocks of returned/cancelled units).
+WATCHLIST_URLS: tuple[WatchlistItem, ...] = (
+    WatchlistItem(
+        url="https://evergoods.us/products/civic-bookbag-22l",
+        source_id="evergoods",
+        brand="EVERGOODS",
+        min_discount_pct=40.0,
+    ),
 )
 
 # Easy-to-edit exclusion keywords matched case-insensitively at word start.
@@ -932,6 +959,89 @@ def _extract_arcteryx_outlet_deals(source: SourceConfig) -> tuple[dict[str, Deal
     return matches, eligible_products, checked_variants
 
 
+def _extract_watchlist_deals(
+    watchlist: tuple[WatchlistItem, ...] = WATCHLIST_URLS,
+) -> tuple[dict[str, DealMatch], int, int]:
+    """Poll direct Shopify product URLs via <url>.js (catches unlisted restocks)."""
+    matches: dict[str, DealMatch] = {}
+    checked_products = 0
+    checked_variants = 0
+
+    for item in watchlist:
+        clean_url = item.url.split("?", 1)[0].rstrip("/")
+        for suffix in (".js", ".json"):
+            if clean_url.endswith(suffix):
+                clean_url = clean_url[: -len(suffix)]
+        js_url = f"{clean_url}.js"
+
+        try:
+            data = json.loads(fetch_text(js_url))
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                print(f"  [WARN] Watchlist URL returned 404 (removed?): {clean_url}", file=sys.stderr)
+                continue
+            raise
+
+        if not isinstance(data, dict):
+            continue
+
+        checked_products += 1
+        title = str(data.get("title") or clean_url.rsplit("/", 1)[-1]).strip()
+        brand = item.brand or str(data.get("vendor") or item.source_id).strip()
+        default_img = str(data.get("featured_image") or "").strip()
+        if default_img.startswith("//"):
+            default_img = f"https:{default_img}"
+
+        for var in data.get("variants") or []:
+            if not isinstance(var, dict):
+                continue
+            checked_variants += 1
+            if not var.get("available"):
+                continue
+
+            var_id = str(var.get("id") or "").strip()
+            price_cents = _to_float(var.get("price"))
+            compare_cents = _to_float(var.get("compare_at_price"))
+            if not var_id or price_cents is None or price_cents <= 0:
+                continue
+
+            price = price_cents / 100.0
+            compare_at = (compare_cents / 100.0) if (compare_cents is not None and compare_cents > 0) else price
+            raw_discount = ((compare_at - price) / compare_at * 100.0) if compare_at > price else 0.0
+
+            if item.min_discount_pct > 0 and round(raw_discount, 2) < item.min_discount_pct:
+                continue
+
+            var_title = str(var.get("title") or "").strip()
+            if not var_title or var_title.lower() == "default title":
+                var_title = "Standard"
+
+            var_img = default_img
+            feat_img = var.get("featured_image")
+            if isinstance(feat_img, dict) and feat_img.get("src"):
+                var_img = str(feat_img["src"]).strip()
+                if var_img.startswith("//"):
+                    var_img = f"https:{var_img}"
+
+            state_key = f"{item.source_id}:{var_id}"
+            matches[state_key] = DealMatch(
+                state_key=state_key,
+                source_id=item.source_id,
+                source_name=f"{brand} (Direct Watchlist)",
+                brand=brand,
+                product_name=title,
+                variant_label=var_title,
+                url=f"{clean_url}?variant={var_id}",
+                price=price,
+                compare_at_price=compare_at,
+                discount_pct=round(raw_discount, 1),
+                min_discount_pct=item.min_discount_pct,
+                image_url=var_img,
+            )
+
+    return matches, checked_products, checked_variants
+
+
 def scan_source(source: SourceConfig) -> tuple[dict[str, DealMatch], int, int]:
     """Scan a single configured source and return (matches, eligible_products, checked_variants)."""
     if source.kind == "shopify_all":
@@ -955,6 +1065,9 @@ def scan_source(source: SourceConfig) -> tuple[dict[str, DealMatch], int, int]:
 
     if source.kind == "arcteryx_outlet":
         return _extract_arcteryx_outlet_deals(source)
+
+    if source.kind == "shopify_watchlist":
+        return _extract_watchlist_deals(WATCHLIST_URLS)
 
     raise ValueError(f"Unsupported source kind: {source.kind}")
 
@@ -1227,7 +1340,12 @@ def run_monitor(
         results = list(pool.map(_scan_one, sources))
 
     for source, matches, eligible_products, checked_variants, err in results:
-        print(f"Checking {source.display_name} (>={source.min_discount_pct:g}% off)...")
+        thresh_label = (
+            "per-item thresholds"
+            if source.kind == "shopify_watchlist"
+            else f">={source.min_discount_pct:g}% off"
+        )
+        print(f"Checking {source.display_name} ({thresh_label})...")
         if err:
             print(f"  [ERROR] {source.display_name} failed: {err}", file=sys.stderr)
             failed_sources.add(source.source_id)
@@ -1245,7 +1363,7 @@ def run_monitor(
                 f"{_format_price(deal.price)} (was {_format_price(deal.compare_at_price)}, "
                 f"{deal.discount_pct:.1f}% off) | {deal.url}"
             )
-            current_matches[deal.state_key] = deal
+            current_matches.setdefault(deal.state_key, deal)
 
     if sources and len(failed_sources) == len(sources):
         raise RuntimeError("All sources failed to fetch; aborting without modifying state.")

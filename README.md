@@ -38,8 +38,9 @@ Zero-dependency Python 3 + GitHub Actions monitors that check top backpack maker
 | **Aer** | **>= 30% off** | `aersf.com/products.json` |
 | **Able Carry** | **>= 30% off** | `ablecarry.com/products.json` |
 | **Tom Bihn** | **>= 25% off** | `tombihn.com/collections/backpacks` |
+| **Direct Watchlist** | **per-item** | Direct Shopify product URLs in `WATCHLIST_URLS` (starts with `evergoods.us/products/civic-bookbag-22l` >= 40% off) |
 
-Edit `SOURCES` or `EXCLUDE_KEYWORDS` at the top of `brands_monitor.py` (or `monitor.py`) to tune thresholds or exclusions.
+Edit `SOURCES`, `WATCHLIST_URLS`, or `EXCLUDE_KEYWORDS` at the top of `brands_monitor.py` (or `monitor.py`) to tune thresholds, add specific unlisted URLs, or edit exclusions.
 
 ## Setup
 
