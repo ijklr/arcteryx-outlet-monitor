@@ -1,14 +1,7 @@
 #!/usr/bin/env python3
-"""Multi-brand backpack deals monitor (pure Python 3 standard library).
+"""Multi-brand high-end backpack deals monitor (pure Python 3 standard library).
 
-Monitors:
-  - Patagonia & The North Face via Evo and Sports Basement (>= 60% off)
-  - Evergoods (>= 40% off)
-  - Aer (>= 30% off)
-  - Able Carry (>= 30% off)
-  - Peak Design (>= 40% off)
-  - Black Ember (>= 50% off)
-
+Calibrated for rare, outrageous deals only (not routine sales).
 Deduplicates alerts via brands_state.json and sends grouped plain-text + HTML
 alerts over Gmail SMTP SSL (smtp.gmail.com:465).
 """
@@ -16,6 +9,7 @@ alerts over Gmail SMTP SSL (smtp.gmail.com:465).
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import dataclasses
 import datetime as dt
 import gzip
@@ -28,6 +22,7 @@ import ssl
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zlib
 from email.message import EmailMessage
@@ -47,6 +42,15 @@ HTTP_TIMEOUT_SECONDS = 20
 HTTP_MAX_RETRIES = 3
 SHOPIFY_PAGE_LIMIT = 250
 SHOPIFY_MAX_PAGES = 8
+MAX_CONCURRENT_SOURCES = 6
+
+# Bellroy's public RRP price_role_identifier (used alongside live customer/context price list)
+BELLROY_RRP_PRICE_ROLE = "lJ1AxIwXvMfgKx8AtLRs4Q=="
+
+NEXT_DATA_RE = re.compile(
+    r'<script[^>]*\bid=["\']__NEXT_DATA__["\'][^>]*>(.*?)</script>',
+    re.DOTALL | re.IGNORECASE,
+)
 
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -59,37 +63,100 @@ USER_AGENT = (
 class SourceConfig:
     source_id: str
     display_name: str
-    kind: str  # "shopify_all", "shopify_collections", or "peakdesign_remix"
+    # Supported kinds:
+    #   "shopify_all", "shopify_collections", "peakdesign_remix",
+    #   "bellroy_api", "arcteryx_outlet"
+    kind: str
     base_url: str
     min_discount_pct: float  # Inclusive threshold (>= min_discount_pct)
     collections: tuple[str, ...] = ()
     allowed_vendors: tuple[str, ...] = ()  # Empty = accept all vendors from store
     allowed_product_types: tuple[str, ...] = ()  # Empty = use title/tag/exclusion rules
     required_tags: tuple[str, ...] = ()  # If non-empty, product tags must contain at least one
+    required_title_keywords: tuple[str, ...] = ()  # If non-empty, title must contain at least one
     allow_empty_product_type_with_pack: bool = False
-    require_backpack_word: bool = False
+    ignore_excluded_product_types: bool = False
 
 
-# Easy-to-edit per-source thresholds & endpoints
+# Easy-to-edit per-source thresholds & endpoints — calibrated for rare, high-value deals only.
 SOURCES: tuple[SourceConfig, ...] = (
+    # --- Major outdoor & travel brands via open US retailers (>= 60% off) ---
     SourceConfig(
         source_id="evo",
-        display_name="Evo (Patagonia & The North Face)",
+        display_name="Evo (Patagonia, TNF, Osprey, Cotopaxi)",
         kind="shopify_collections",
         base_url="https://www.evo.com",
         min_discount_pct=60.0,
         collections=("backpacks", "daypacks", "travel-backpacks", "sale-backpacks"),
-        allowed_vendors=("patagonia", "the north face"),
+        allowed_vendors=("patagonia", "the north face", "osprey", "cotopaxi"),
     ),
     SourceConfig(
         source_id="sportsbasement",
-        display_name="Sports Basement (Patagonia & The North Face)",
+        display_name="Sports Basement (Patagonia, TNF, Osprey, Cotopaxi)",
         kind="shopify_collections",
         base_url="https://shop.sportsbasement.com",
         min_discount_pct=60.0,
         collections=("daypacks", "travel-backpacks", "backpacking-and-hiking-backpacks"),
-        allowed_vendors=("patagonia", "the north face"),
+        allowed_vendors=("patagonia", "the north face", "osprey", "cotopaxi"),
     ),
+    SourceConfig(
+        source_id="cotopaxi",
+        display_name="Cotopaxi",
+        kind="shopify_collections",
+        base_url="https://www.cotopaxi.com",
+        min_discount_pct=60.0,
+        collections=("all-packs",),
+    ),
+    SourceConfig(
+        source_id="filson",
+        display_name="Filson",
+        kind="shopify_collections",
+        base_url="https://www.filson.com",
+        min_discount_pct=60.0,
+        collections=("backpacks",),
+    ),
+    # --- High-discount-ceiling / outlet-frequent brands (>= 50% off) ---
+    SourceConfig(
+        source_id="bellroy",
+        display_name="Bellroy",
+        kind="bellroy_api",
+        base_url="https://bellroy.com",
+        min_discount_pct=50.0,
+    ),
+    SourceConfig(
+        source_id="blackember",
+        display_name="Black Ember",
+        kind="shopify_all",
+        base_url="https://blackember.com",
+        min_discount_pct=50.0,
+        required_tags=("backpack",),
+    ),
+    SourceConfig(
+        source_id="wandrd",
+        display_name="WANDRD",
+        kind="shopify_collections",
+        base_url="https://www.wandrd.com",
+        min_discount_pct=50.0,
+        collections=("backpacks",),
+    ),
+    SourceConfig(
+        source_id="matador",
+        display_name="Matador",
+        kind="shopify_collections",
+        base_url="https://www.matadorequipment.com",
+        min_discount_pct=50.0,
+        collections=("backpacks", "travel-packs", "daypacks"),
+    ),
+    SourceConfig(
+        source_id="veilance",
+        display_name="Arc'teryx Veilance Outlet",
+        kind="arcteryx_outlet",
+        base_url="https://outlet.arcteryx.com",
+        min_discount_pct=50.0,
+        collections=("us/en/c/veilance",),
+        required_title_keywords=("nomin", "backpack", "pack"),
+    ),
+    # --- Premium carry & travel makers (>= 40% off) ---
     SourceConfig(
         source_id="evergoods",
         display_name="Evergoods",
@@ -98,6 +165,83 @@ SOURCES: tuple[SourceConfig, ...] = (
         min_discount_pct=40.0,
         allowed_product_types=("backpack",),
     ),
+    SourceConfig(
+        source_id="peakdesign",
+        display_name="Peak Design",
+        kind="peakdesign_remix",
+        base_url="https://www.peakdesign.com",
+        min_discount_pct=40.0,
+        collections=("backpacks", "overstock"),
+        required_title_keywords=("backpack",),
+    ),
+    SourceConfig(
+        source_id="dsptch",
+        display_name="DSPTCH",
+        kind="shopify_collections",
+        base_url="https://www.dsptch.com",
+        min_discount_pct=40.0,
+        collections=("packs",),
+    ),
+    SourceConfig(
+        source_id="sympl",
+        display_name="Sympl",
+        kind="shopify_all",
+        base_url="https://symplofficial.com",
+        min_discount_pct=40.0,
+        allowed_product_types=("backpack",),
+    ),
+    SourceConfig(
+        source_id="tortuga",
+        display_name="Tortuga",
+        kind="shopify_all",
+        base_url="https://www.tortugabackpacks.com",
+        min_discount_pct=40.0,
+        allowed_product_types=("travel backpacks",),
+    ),
+    # --- Small-batch / rarely discounted boutique makers (>= 35% off) ---
+    SourceConfig(
+        source_id="missionworkshop",
+        display_name="Mission Workshop",
+        kind="shopify_collections",
+        base_url="https://missionworkshop.com",
+        min_discount_pct=35.0,
+        collections=("waterproof-backpacks", "cargo-backpacks"),
+        ignore_excluded_product_types=True,
+    ),
+    SourceConfig(
+        source_id="defy",
+        display_name="DEFY",
+        kind="shopify_collections",
+        base_url="https://defybags.com",
+        min_discount_pct=35.0,
+        collections=("bags",),
+        required_title_keywords=("backpack", "bucktown", "verbockel", "menace", "pack"),
+    ),
+    SourceConfig(
+        source_id="ile",
+        display_name="Inside Line Equipment (ILE)",
+        kind="shopify_collections",
+        base_url="https://ilequipment.com",
+        min_discount_pct=35.0,
+        collections=("backpacks",),
+    ),
+    SourceConfig(
+        source_id="rework",
+        display_name="Rework",
+        kind="shopify_all",
+        base_url="https://reworkgear.com",
+        min_discount_pct=35.0,
+        required_title_keywords=("pack", "backpack"),
+    ),
+    SourceConfig(
+        source_id="minaal",
+        display_name="Minaal",
+        kind="shopify_all",
+        base_url="https://www.minaal.com",
+        min_discount_pct=35.0,
+        required_title_keywords=("daily", "carry-on", "carry on", "rolltop", "backpack"),
+    ),
+    # --- Ultra-rare-sale boutique EDC makers (>= 30% / >= 25% off) ---
     SourceConfig(
         source_id="aer",
         display_name="Aer",
@@ -116,21 +260,12 @@ SOURCES: tuple[SourceConfig, ...] = (
         allowed_product_types=("backpack",),
     ),
     SourceConfig(
-        source_id="peakdesign",
-        display_name="Peak Design",
-        kind="peakdesign_remix",
-        base_url="https://www.peakdesign.com",
-        min_discount_pct=40.0,
-        collections=("backpacks", "overstock"),
-        require_backpack_word=True,
-    ),
-    SourceConfig(
-        source_id="blackember",
-        display_name="Black Ember",
-        kind="shopify_all",
-        base_url="https://blackember.com",
-        min_discount_pct=50.0,
-        required_tags=("backpack",),
+        source_id="tombihn",
+        display_name="Tom Bihn",
+        kind="shopify_collections",
+        base_url="https://www.tombihn.com",
+        min_discount_pct=25.0,
+        collections=("backpacks",),
     ),
 )
 
@@ -151,12 +286,17 @@ EXCLUDE_KEYWORDS: tuple[str, ...] = (
     "shoulder bag",
     "bucket bag",
     "field bag",
+    "crescent bag",
     "mini bag",
+    "messenger",
     "briefcase",
+    "weekender",
+    "garment bag",
     "suitcase",
     "roller",
     "wheeled",
-    # Accessories, organizers, pouches, cubes, camera hardware
+    "pet carryall",
+    # Accessories, inserts, organizers, pouches, cubes, bundles
     "accessory",
     "accessories",
     "organizer",
@@ -164,6 +304,11 @@ EXCLUDE_KEYWORDS: tuple[str, ...] = (
     "packing cube",
     "cube",
     "pouch",
+    "folio",
+    "capsule",
+    "camera insert",
+    "insert",
+    "toolcase",
     "dopp",
     "wallet",
     "clutch",
@@ -177,13 +322,17 @@ EXCLUDE_KEYWORDS: tuple[str, ...] = (
     "rain cover",
     "raincover",
     "hip belt",
+    "hip pad",
     "bottle holder",
+    "zipper pull",
+    "bundle",
+    "travel together",
     # Vests & avalanche airbags
     "vest",
     "airbag",
     "litric",
     "avalanche",
-    # Kids / youth / used / display items
+    # Kids / youth / used / refurbished / display items
     "kid's",
     "kids'",
     "kids",
@@ -191,11 +340,27 @@ EXCLUDE_KEYWORDS: tuple[str, ...] = (
     "little kids",
     "refugito",
     "used",
+    "refurbished",
     "display model",
 )
 
-# Product types to always skip even inside multi-brand backpack collections
-EXCLUDED_PRODUCT_TYPES = {"airbags", "accessories", "gift card", "gift-card", "slings", "duffels", "totes"}
+# Product types to always skip unless source.ignore_excluded_product_types is True
+EXCLUDED_PRODUCT_TYPES = {
+    "airbags",
+    "accessories",
+    "gift card",
+    "gift-card",
+    "gift cards",
+    "slings",
+    "duffels",
+    "totes",
+    "bundle",
+    "packing cubes",
+    "hip pads",
+    "pullers",
+    "shirt protector",
+    "luggage accessories",
+}
 
 
 @dataclasses.dataclass(frozen=True)
@@ -234,9 +399,13 @@ class DealMatch:
 
 
 def _matches_exclude_keyword(title_lower: str) -> str | None:
-    # Exclude standalone duffels, while allowing true gym/travel backpacks like
-    # Aer "Duffel Pack 3" and TNF "Refractor Duffel Pack".
-    if re.search(r"\bduff(?:el|le)\b", title_lower) and "duffel pack" not in title_lower and "duffle pack" not in title_lower:
+    # Exclude standalone duffels while allowing real backpack hybrids such as
+    # Aer "Duffel Pack 3", Filson "Dryden Duffle Pack", and TNF "Refractor Duffel Pack".
+    if (
+        re.search(r"\bduff(?:el|le)\b", title_lower)
+        and "duffel pack" not in title_lower
+        and "duffle pack" not in title_lower
+    ):
         return "duffel"
 
     for kw in EXCLUDE_KEYWORDS:
@@ -265,7 +434,7 @@ def check_product_eligible(
     if source.allowed_vendors and vendor_lower not in source.allowed_vendors:
         return False, f"vendor '{vendor}' not in allowed list"
 
-    if ptype_lower in EXCLUDED_PRODUCT_TYPES:
+    if not source.ignore_excluded_product_types and ptype_lower in EXCLUDED_PRODUCT_TYPES:
         return False, f"excluded product_type '{product_type}'"
 
     if source.required_tags and not any(t.lower() in tags_lower for t in source.required_tags):
@@ -279,8 +448,8 @@ def check_product_eligible(
         else:
             return False, f"product_type '{product_type}' not in {source.allowed_product_types}"
 
-    if source.require_backpack_word and "backpack" not in title_lower:
-        return False, "missing 'backpack' in title"
+    if source.required_title_keywords and not any(kw in title_lower for kw in source.required_title_keywords):
+        return False, f"missing required keyword from {source.required_title_keywords}"
 
     excluded_kw = _matches_exclude_keyword(title_lower)
     if excluded_kw:
@@ -298,7 +467,7 @@ def fetch_text(url: str) -> str:
     """Fetch text/JSON from URL with retries and gzip/deflate decoding."""
     headers = {
         "User-Agent": USER_AGENT,
-        "Accept": "application/json,text/html,application/xhtml+xml,*/*;q=0.8",
+        "Accept": "*/*",
         "Accept-Language": "en-US,en;q=0.9",
         "Accept-Encoding": "gzip, deflate",
         "Cache-Control": "no-cache",
@@ -387,10 +556,13 @@ def _extract_shopify_deals(
         if pid is not None and pid not in unique_products:
             unique_products[pid] = prod
 
-    # Sort so non-"combined" individual listings win if Able Carry shares variant IDs
+    # Sort so non-"combined" individual listings win if a store shares variant IDs
     ordered_products = sorted(
         unique_products.values(),
-        key=lambda p: ("combined" in [str(t).lower() for t in (p.get("tags") or [])], str(p.get("handle") or "")),
+        key=lambda p: (
+            "combined" in [str(t).lower() for t in (p.get("tags") or [])],
+            str(p.get("handle") or ""),
+        ),
     )
 
     for prod in ordered_products:
@@ -445,7 +617,7 @@ def _extract_shopify_deals(
                 continue
 
             var_title = str(var.get("title") or "").strip()
-            if var_title.lower() == "default title":
+            if not var_title or var_title.lower() == "default title":
                 var_title = "Standard"
 
             var_img = default_img
@@ -574,6 +746,192 @@ def _extract_peakdesign_deals(source: SourceConfig) -> tuple[dict[str, DealMatch
     return matches, eligible_products, checked_variants
 
 
+def _extract_bellroy_deals(source: SourceConfig) -> tuple[dict[str, DealMatch], int, int]:
+    """Fetch active Bellroy backpacks from Bellroy's public v2 products API."""
+    ctx_raw = json.loads(fetch_text("https://bellroy.com/api/v1/customer/context"))
+    commerce = ctx_raw.get("commerce_information") or {}
+    currency_id = str(commerce.get("currency_identifier") or "").strip()
+    sale_role = str(commerce.get("price_list_identifier") or "").strip()
+    if not currency_id or not sale_role:
+        raise RuntimeError("Bellroy customer/context missing currency_identifier or price_list_identifier")
+
+    def fetch_role(price_role: str) -> list[dict[str, Any]]:
+        qs = urllib.parse.urlencode(
+            {
+                "currency_identifier": currency_id,
+                "channel": "bellroy.com",
+                "price_role_identifier": price_role,
+                "filter[dimensions][web_primary_sub_category]": "backpack",
+            }
+        )
+        data = json.loads(fetch_text(f"https://products.bellroy.com/v2/products?{qs}"))
+        return [p for p in (data.get("products") or []) if isinstance(p, dict)]
+
+    current_items = fetch_role(sale_role)
+    rrp_items = fetch_role(BELLROY_RRP_PRICE_ROLE)
+
+    rrp_by_sku: dict[str, float] = {}
+    for p in rrp_items:
+        attrs = p.get("attributes") or {}
+        sku = str(attrs.get("sku") or "").strip()
+        cents = _to_float((attrs.get("price") or {}).get("price_in_cents"))
+        if sku and cents is not None and cents > 0:
+            rrp_by_sku[sku] = cents / 100.0
+
+    matches: dict[str, DealMatch] = {}
+    eligible_styles: set[str] = set()
+    checked_variants = 0
+
+    for p in current_items:
+        attrs = p.get("attributes") or {}
+        dims = attrs.get("dimensions") or {}
+        web_states = {str(s).lower() for s in (dims.get("web_state") or [])}
+        if "active" not in web_states:
+            continue
+
+        title = str(attrs.get("name") or "").strip()
+        ok, _ = check_product_eligible(source, title, vendor="Bellroy")
+        if not ok:
+            continue
+
+        style = str((dims.get("style") or [attrs.get("human_readable_key") or title])[0])
+        eligible_styles.add(style)
+        checked_variants += 1
+
+        sku = str(attrs.get("sku") or "").strip()
+        cents = _to_float((attrs.get("price") or {}).get("price_in_cents"))
+        if not sku or cents is None or cents <= 0:
+            continue
+
+        price = cents / 100.0
+        compare_at = rrp_by_sku.get(sku)
+        if compare_at is None or compare_at <= price:
+            continue
+
+        raw_discount = (compare_at - price) / compare_at * 100.0
+        if round(raw_discount, 2) < source.min_discount_pct:
+            continue
+
+        colour = str((dims.get("color") or [""])[0]).replace("_", " ").title()
+        variant_label = f"{colour} ({sku})" if colour else sku
+        canonical_uri = str(attrs.get("canonical_uri") or "").strip()
+        url = f"https://bellroy.com{canonical_uri}" if canonical_uri.startswith("/") else "https://bellroy.com/products/category/outlet"
+        img_url = f"https://bellroy-product-images.imgix.net/bellroy_dot_com_range_page_image/USD/{sku}/0?auto=format&fit=max&w=320"
+
+        state_key = f"{source.source_id}:{sku}"
+        matches[state_key] = DealMatch(
+            state_key=state_key,
+            source_id=source.source_id,
+            source_name=source.display_name,
+            brand="Bellroy",
+            product_name=title,
+            variant_label=variant_label,
+            url=url,
+            price=price,
+            compare_at_price=compare_at,
+            discount_pct=round(raw_discount, 1),
+            min_discount_pct=source.min_discount_pct,
+            image_url=img_url,
+        )
+
+    return matches, len(eligible_styles), checked_variants
+
+
+def _extract_arcteryx_outlet_deals(source: SourceConfig) -> tuple[dict[str, DealMatch], int, int]:
+    """Parse Arc'teryx Outlet category pages (e.g., Veilance) via __NEXT_DATA__."""
+    matches: dict[str, DealMatch] = {}
+    eligible_products = 0
+    checked_variants = 0
+    seen_slugs: set[str] = set()
+
+    for path in source.collections:
+        cat_url = f"{source.base_url.rstrip('/')}/{path.lstrip('/')}"
+        page_html = fetch_text(cat_url)
+        m = NEXT_DATA_RE.search(page_html)
+        if not m:
+            raise RuntimeError(f"Could not find __NEXT_DATA__ on {cat_url}")
+        data = json.loads(m.group(1))
+        items = data.get("props", {}).get("pageProps", {}).get("initialProductList") or []
+        if isinstance(items, str):
+            items = json.loads(items)
+
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("name") or "").strip()
+            slug = str(item.get("slug") or "").strip().lstrip("/")
+            if not slug or slug in seen_slugs:
+                continue
+            ok, _ = check_product_eligible(source, name, vendor="Arc'teryx Veilance")
+            if not ok:
+                continue
+
+            seen_slugs.add(slug)
+            eligible_products += 1
+            prod_url = f"{source.base_url.rstrip('/')}/us/en/shop/{slug}"
+            prod_html = fetch_text(prod_url)
+            pm = NEXT_DATA_RE.search(prod_html)
+            if not pm:
+                continue
+            pdata = json.loads(pm.group(1))
+            prod = pdata.get("props", {}).get("pageProps", {}).get("product")
+            if isinstance(prod, str):
+                prod = json.loads(prod)
+            if not isinstance(prod, dict):
+                continue
+
+            colours = {
+                str(c["id"]): str(c.get("label") or "")
+                for c in (prod.get("colourOptions") or [])
+                if isinstance(c, dict) and "id" in c
+            }
+            sizes = {
+                str(s["value"]): str(s.get("label") or "")
+                for s in ((prod.get("sizeOptions") or {}).get("options") or [])
+                if isinstance(s, dict) and "value" in s
+            }
+            prod_price = _to_float(prod.get("price"))
+            prod_disc = _to_float(prod.get("discountPrice"))
+
+            for v in prod.get("variants") or []:
+                if not isinstance(v, dict):
+                    continue
+                checked_variants += 1
+                if str(v.get("stockStatus") or "") not in {"InStock", "LowStock"}:
+                    continue
+                vid = str(v.get("id") or "").strip()
+                price = _to_float(v.get("discountPrice"))
+                if price is None:
+                    price = prod_disc
+                compare_at = _to_float(v.get("price"))
+                if compare_at is None:
+                    compare_at = prod_price
+                if not vid or price is None or compare_at is None or price <= 0 or compare_at <= price:
+                    continue
+                raw_discount = (compare_at - price) / compare_at * 100.0
+                if round(raw_discount, 2) < source.min_discount_pct:
+                    continue
+
+                col = colours.get(str(v.get("colourId") or ""), "Unknown")
+                sz = sizes.get(str(v.get("sizeId") or ""), "NA")
+                state_key = f"{source.source_id}:{vid}"
+                matches[state_key] = DealMatch(
+                    state_key=state_key,
+                    source_id=source.source_id,
+                    source_name=source.display_name,
+                    brand="Arc'teryx Veilance",
+                    product_name=str(prod.get("name") or name).strip(),
+                    variant_label=f"{col} / {sz}",
+                    url=prod_url,
+                    price=price,
+                    compare_at_price=compare_at,
+                    discount_pct=round(raw_discount, 1),
+                    min_discount_pct=source.min_discount_pct,
+                )
+
+    return matches, eligible_products, checked_variants
+
+
 def scan_source(source: SourceConfig) -> tuple[dict[str, DealMatch], int, int]:
     """Scan a single configured source and return (matches, eligible_products, checked_variants)."""
     if source.kind == "shopify_all":
@@ -591,6 +949,12 @@ def scan_source(source: SourceConfig) -> tuple[dict[str, DealMatch], int, int]:
 
     if source.kind == "peakdesign_remix":
         return _extract_peakdesign_deals(source)
+
+    if source.kind == "bellroy_api":
+        return _extract_bellroy_deals(source)
+
+    if source.kind == "arcteryx_outlet":
+        return _extract_arcteryx_outlet_deals(source)
 
     raise ValueError(f"Unsupported source kind: {source.kind}")
 
@@ -694,7 +1058,6 @@ def send_deals_alert(new_deals: list[DealMatch]) -> None:
 
     checked_at = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
-    # Group by source_name
     grouped: dict[str, list[DealMatch]] = {}
     for deal in sorted_deals:
         grouped.setdefault(deal.source_name, []).append(deal)
@@ -788,7 +1151,7 @@ def send_test_email(
         "\n".join(
             f"  - [{d.source_name}] {d.product_name} ({d.variant_label}): "
             f"{_format_price(d.price)} / {_format_price(d.compare_at_price)} ({d.discount_pct:.1f}% off) — {d.url}"
-            for d in sorted(current_deals, key=lambda x: (-x.discount_pct, x.product_name.lower()))[:25]
+            for d in sorted(current_deals, key=lambda x: (-x.discount_pct, x.product_name.lower()))[:30]
         )
         if current_deals
         else "  (none currently matching thresholds)"
@@ -797,7 +1160,7 @@ def send_test_email(
     plain_body = (
         "Your Multi-Brand Backpack Deals Monitor is up and running!\n\n"
         f"Checked at: {checked_at}\n\n"
-        f"Monitored sources:\n{stats_plain}\n\n"
+        f"Monitored sources ({len(source_stats)}):\n{stats_plain}\n\n"
         f"Currently matching in-stock deals ({len(current_deals)} total):\n{deals_plain}\n"
     )
 
@@ -816,7 +1179,7 @@ def send_test_email(
             f'<li>[{html.escape(d.source_name)}] <a href="{html.escape(d.url)}">{html.escape(d.product_name)}</a> '
             f"({html.escape(d.variant_label)}) — <strong>{_format_price(d.price)}</strong> "
             f"({d.discount_pct:.1f}% off)</li>"
-            for d in sorted(current_deals, key=lambda x: (-x.discount_pct, x.product_name.lower()))[:25]
+            for d in sorted(current_deals, key=lambda x: (-x.discount_pct, x.product_name.lower()))[:30]
         )
         if current_deals
         else "<li><em>None currently matching thresholds</em></li>"
@@ -827,7 +1190,7 @@ def send_test_email(
         'color:#111827;max-width:660px;margin:0 auto;padding:16px;">'
         '<h2 style="margin:0 0 8px 0;">Multi-Brand Backpack Monitor — Test Email</h2>'
         f'<p style="color:#4b5563;font-size:13px;">Checked {html.escape(checked_at)}</p>'
-        f"<h3>Monitored Sources</h3><ul>{stats_html}</ul>"
+        f"<h3>Monitored Sources ({len(source_stats)})</h3><ul>{stats_html}</ul>"
         f"<h3>Currently Matching In-Stock Deals ({len(current_deals)})</h3><ul>{deals_html}</ul>"
         "</body></html>"
     )
@@ -838,6 +1201,14 @@ def send_test_email(
 # ---------------------------------------------------------------------------
 # Main workflow
 # ---------------------------------------------------------------------------
+
+
+def _scan_one(source: SourceConfig) -> tuple[SourceConfig, dict[str, DealMatch], int, int, str]:
+    try:
+        matches, eligible_products, checked_variants = scan_source(source)
+        return source, matches, eligible_products, checked_variants, ""
+    except Exception as exc:  # noqa: BLE001
+        return source, {}, 0, 0, str(exc)
 
 
 def run_monitor(
@@ -851,14 +1222,16 @@ def run_monitor(
     failed_sources: set[str] = set()
     source_stats: list[tuple[SourceConfig, int, int, int, str]] = []
 
-    for source in sources:
+    workers = max(1, min(MAX_CONCURRENT_SOURCES, len(sources)))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(pool.map(_scan_one, sources))
+
+    for source, matches, eligible_products, checked_variants, err in results:
         print(f"Checking {source.display_name} (>={source.min_discount_pct:g}% off)...")
-        try:
-            matches, eligible_products, checked_variants = scan_source(source)
-        except Exception as exc:  # noqa: BLE001
-            print(f"  [ERROR] {source.display_name} failed: {exc}", file=sys.stderr)
+        if err:
+            print(f"  [ERROR] {source.display_name} failed: {err}", file=sys.stderr)
             failed_sources.add(source.source_id)
-            source_stats.append((source, 0, 0, 0, str(exc)))
+            source_stats.append((source, 0, 0, 0, err))
             continue
 
         source_stats.append((source, eligible_products, checked_variants, len(matches), ""))
@@ -931,7 +1304,7 @@ def run_monitor(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Monitor multi-brand backpack deals (Patagonia/TNF via Evo & Sports Basement, Evergoods, Aer, Able Carry, Peak Design, Black Ember)."
+        description="Monitor high-end backpack makers for rare, deep deals."
     )
     parser.add_argument(
         "--dry-run",
@@ -952,7 +1325,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--source",
         action="append",
-        help="Optional source_id filter (repeatable, e.g. --source evergoods --source aer).",
+        help="Optional source_id filter (repeatable, e.g. --source bellroy --source evergoods).",
     )
     return parser.parse_args(argv)
 
