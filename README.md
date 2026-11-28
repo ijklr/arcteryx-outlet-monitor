@@ -1,18 +1,18 @@
-# Backpack Deals Monitor (Arc'teryx + Multi-Brand High-End Lineup)
+# Gear Deals Monitor (Backpacks + High-End Jackets)
 
-Zero-dependency Python 3 + GitHub Actions monitors that check top backpack makers every 10 minutes and email you via Gmail SMTP SSL **only when a rare, deep deal comes in stock**.
+Zero-dependency Python 3 + GitHub Actions monitors that check top outdoor and boutique makers every 10 minutes and email you via Gmail SMTP SSL **only when a rare, deep deal comes in stock**.
 
 ## Monitors & Thresholds
 
-### 1. Arc'teryx US Outlet (`monitor.py` / `.github/workflows/check-packs.yml`)
+### 1. Arc'teryx US Outlet Backpacks (`monitor.py` / `.github/workflows/check-packs.yml`)
 - **Source:** [`outlet.arcteryx.com/us/en/c/packs`](https://outlet.arcteryx.com/us/en/c/packs) (`__NEXT_DATA__`)
 - **Threshold:** strictly **> 40% off** (`InStock` or `LowStock`)
 - **State file:** `state.json`
 - **Schedule:** `*/10 * * * *`
 
-### 2. Multi-Brand High-End Backpack Monitor (`brands_monitor.py` / `.github/workflows/check-brands.yml`)
+### 2. Multi-Brand High-End Backpacks (`brands_monitor.py` / `.github/workflows/check-brands.yml`)
 - **State file:** `brands_state.json`
-- **Schedule:** `5,15,25,35,45,55 * * * *` (every 10 minutes, staggered 5 min from Arc'teryx)
+- **Schedule:** `5,15,25,35,45,55 * * * *` (staggered 5 min from Arc'teryx packs)
 
 | Source / Brand | Threshold | Endpoint |
 |---|---|---|
@@ -40,7 +40,21 @@ Zero-dependency Python 3 + GitHub Actions monitors that check top backpack maker
 | **Tom Bihn** | **>= 25% off** | `tombihn.com/collections/backpacks` |
 | **Direct Watchlist** | **per-item** | Direct Shopify product URLs in `WATCHLIST_URLS` (starts with `evergoods.us/products/civic-bookbag-22l` >= 40% off) |
 
-Edit `SOURCES`, `WATCHLIST_URLS`, or `EXCLUDE_KEYWORDS` at the top of `brands_monitor.py` (or `monitor.py`) to tune thresholds, add specific unlisted URLs, or edit exclusions.
+### 3. High-End Jackets — Men's `M` & Women's `S` (`jackets_monitor.py` / `.github/workflows/check-jackets.yml`)
+- **Styles:** Technical shells, down/insulated jackets & parkas, fleece/midlayers, and heritage/urban jackets (vests, kids'/teen, shirts, pants, and used items excluded).
+- **Sizes:** Exact **Men's M** and **Women's S** (clearly separated and badged in alert emails).
+- **Stores:** Arc'teryx US Outlet & Veilance, Evo, Sports Basement, Feathered Friends, Filson, Stio, Outdoor Research, Cotopaxi, Flylow, and Mission Workshop.
+- **State file:** `jackets_state.json`
+- **Schedule:** `2,12,22,32,42,52 * * * *`
+
+| Brand Tier | Brands | Threshold |
+|---|---|---|
+| **Cult Small-Batch Down** | Feathered Friends | **>= 30% off** |
+| **Ultra-Premium Alpine / Urban** | Arc'teryx, Arc'teryx Veilance, Norrøna, Mission Workshop | **>= 45% off** |
+| **Premium Mountain** | Rab, Stio | **>= 55% off** |
+| **Top Outdoor, Ski & Heritage** | Patagonia, The North Face, Filson, Outdoor Research, Mountain Hardwear, Mammut, Cotopaxi, Flylow, Helly Hansen, Marmot, Black Diamond | **>= 60% off** |
+
+Edit `SOURCES`, `BRAND_MIN_DISCOUNT`, `TARGET_SIZES`, `WATCHLIST_URLS`, or `EXCLUDE_KEYWORDS` at the top of each script to customize.
 
 ## Setup
 
@@ -52,11 +66,11 @@ Go to **Settings -> Secrets and variables -> Actions -> New repository secret**:
 - `SMTP_PASS` *(required)*: A 16-character [Gmail App Password](https://myaccount.google.com/apppasswords) (requires 2-Step Verification enabled on your Google account).
 - `NOTIFY_TO` *(optional)*: Destination email address (or comma-separated list). Defaults to `SMTP_USER` if omitted.
 
-Both workflows share the same secrets.
+All three workflows share the same secrets.
 
 ### 2. Send a Test Email
 
-Open **Actions**, choose either **Check Arc'teryx Outlet Packs** or **Check Multi-Brand Backpack Deals**, click **Run workflow**, check **Send a test email**, and run.
+Open **Actions**, choose any workflow, click **Run workflow**, check **Send a test email**, and run.
 
 ## Local Testing
 
@@ -64,10 +78,5 @@ Open **Actions**, choose either **Check Arc'teryx Outlet Packs** or **Check Mult
 # Live dry-runs (no emails sent, state files untouched)
 python3 monitor.py --dry-run
 python3 brands_monitor.py --dry-run
-
-# Filter to specific sources
-python3 brands_monitor.py --dry-run --source bellroy --source evergoods
-
-# Send a live test email locally
-SMTP_USER="you@gmail.com" SMTP_PASS="your-app-password" python3 brands_monitor.py --test-email
+python3 jackets_monitor.py --dry-run
 ```

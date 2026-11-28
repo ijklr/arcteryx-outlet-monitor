@@ -1,0 +1,61 @@
+name: Check High-End Jacket Deals (Men's M / Women's S)
+
+on:
+  schedule:
+    # Every 10 minutes, staggered from check-packs.yml (:00) and check-brands.yml (:05)
+    - cron: "2,12,22,32,42,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      send_test_email:
+        description: "Send a test email with live Men's M & Women's S jacket scan summary"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: high-end-jacket-monitor
+  cancel-in-progress: false
+
+jobs:
+  check-jackets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run high-end jacket monitor
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          NOTIFY_TO: ${{ secrets.NOTIFY_TO }}
+          SEND_TEST_EMAIL: ${{ inputs.send_test_email || 'false' }}
+        run: |
+          if [ "$SEND_TEST_EMAIL" = "true" ]; then
+            python3 jackets_monitor.py --test-email
+          else
+            python3 jackets_monitor.py
+          fi
+
+      - name: Commit and push jackets_state.json if changed
+        run: |
+          if [ -z "$(git status --porcelain jackets_state.json)" ]; then
+            echo "No changes to jackets_state.json; skipping commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add jackets_state.json
+          git commit -m "chore: update jacket deal state [skip ci]"
+          git pull --rebase origin "${GITHUB_REF_NAME:-main}"
+          git push
