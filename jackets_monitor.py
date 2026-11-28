@@ -88,22 +88,23 @@ BRAND_MIN_DISCOUNT: dict[str, float] = {
     "norrona": 45.0,
     "norrøna": 45.0,
     "mission workshop": 45.0,
-    # Premium mountain & alpine
-    "rab": 55.0,
+    # Premium mountain
     "stio": 55.0,
-    # Top outdoor, ski & heritage (higher seasonal sale ceiling -> strict 60% snipes)
+    # Top outdoor & heritage (>= 60% off)
     "patagonia": 60.0,
     "the north face": 60.0,
     "filson": 60.0,
-    "outdoor research": 60.0,
-    "mountain hardwear": 60.0,
-    "mammut": 60.0,
     "cotopaxi": 60.0,
-    "flylow": 60.0,
-    "flylow gear": 60.0,
-    "helly hansen": 60.0,
-    "marmot": 60.0,
-    "black diamond": 60.0,
+    # Secondary outdoor/technical brands — ultra-steep deals only (>= 65% off)
+    "rab": 65.0,
+    "outdoor research": 65.0,
+    "mountain hardwear": 65.0,
+    "helly hansen": 65.0,
+    "mammut": 65.0,
+    "flylow": 65.0,
+    "flylow gear": 65.0,
+    "marmot": 65.0,
+    "black diamond": 65.0,
 }
 
 SMTP_HOST = "smtp.gmail.com"
