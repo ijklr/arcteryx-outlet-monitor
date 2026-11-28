@@ -1,13 +1,29 @@
-# Arc'teryx Outlet Backpack Monitor
+# Backpack Deals Monitor (Arc'teryx + Multi-Brand)
 
-A zero-dependency Python 3 + GitHub Actions monitor that checks [`outlet.arcteryx.com/us/en/c/packs`](https://outlet.arcteryx.com/us/en/c/packs) every 10 minutes and emails you via Gmail SMTP SSL when a real Arc'teryx backpack (**>40% off**) comes in stock (`InStock` or `LowStock`).
+Zero-dependency Python 3 + GitHub Actions monitors that check top backpack makers every 10 minutes and email you via Gmail SMTP SSL when qualifying deals come in stock.
 
-## How It Works
+## Monitors & Thresholds
 
-1. Fetches `https://outlet.arcteryx.com/us/en/c/packs` and parses `__NEXT_DATA__` (`props.pageProps.initialProductList`).
-2. Filters for **real backpacks**: product name contains `"backpack"` or `"pack"`, excluding duffels, crossbodies, waist packs, slings, totes, accessories, organizers, stuff sacks, chalk bags, vests, avalanche airbags/LiTRIC, bouldering bags, and climbing-only sacks (Alpha FL/SL/AR, Konseal, Verro). Edit `EXCLUDE_KEYWORDS` at the top of `monitor.py` to customize.
-3. Fetches each matching product page (`https://outlet.arcteryx.com/us/en/shop/<slug>`) and checks `__NEXT_DATA__` -> `props.pageProps.product` -> `variants` for `stockStatus` in `{"InStock", "LowStock"}` and discount strictly greater than `40%`, resolving color from `colourOptions` and size from `sizeOptions.options`.
-4. Deduplicates alerts with `state.json`. The workflow only commits and pushes `state.json` when the set of qualifying in-stock variant IDs changes.
+### 1. Arc'teryx US Outlet (`monitor.py` / `.github/workflows/check-packs.yml`)
+- **Source:** [`outlet.arcteryx.com/us/en/c/packs`](https://outlet.arcteryx.com/us/en/c/packs) (`__NEXT_DATA__`)
+- **Threshold:** strictly **> 40% off** (`InStock` or `LowStock`)
+- **State file:** `state.json`
+- **Schedule:** `*/10 * * * *`
+
+### 2. Multi-Brand Backpack Monitor (`brands_monitor.py` / `.github/workflows/check-brands.yml`)
+- **State file:** `brands_state.json`
+- **Schedule:** `5,15,25,35,45,55 * * * *` (every 10 minutes, staggered 5 min from Arc'teryx)
+
+| Source / Brand | Threshold | Endpoint |
+|---|---|---|
+| **Patagonia & The North Face** *(via Evo)* | **>= 60% off** | `evo.com` backpack/daypack/travel/sale collections |
+| **Patagonia & The North Face** *(via Sports Basement)* | **>= 60% off** | `shop.sportsbasement.com` daypack/travel/hiking collections |
+| **Evergoods** | **>= 25% off** | `evergoods.us/products.json` |
+| **Aer** | **>= 20% off** | `aersf.com/products.json` |
+| **Able Carry** | **>= 15% off** | `ablecarry.com/products.json` |
+| **Peak Design** | **>= 30% off** | `peakdesign.com/collections/{backpacks,overstock}` |
+
+Edit `SOURCES` or `EXCLUDE_KEYWORDS` at the top of `brands_monitor.py` (or `monitor.py`) to tune thresholds or exclusions.
 
 ## Setup
 
@@ -19,16 +35,19 @@ Go to **Settings -> Secrets and variables -> Actions -> New repository secret**:
 - `SMTP_PASS` *(required)*: A 16-character [Gmail App Password](https://myaccount.google.com/apppasswords) (requires 2-Step Verification enabled on your Google account).
 - `NOTIFY_TO` *(optional)*: Destination email address (or comma-separated list). Defaults to `SMTP_USER` if omitted.
 
+Both workflows share the same secrets.
+
 ### 2. Send a Test Email
 
-Open **Actions -> Check Arc'teryx Outlet Packs -> Run workflow**, check **Send a test email to verify Gmail SMTP setup**, and click **Run workflow**.
+Open **Actions**, choose either **Check Arc'teryx Outlet Packs** or **Check Multi-Brand Backpack Deals**, click **Run workflow**, check **Send a test email**, and run.
 
 ## Local Testing
 
 ```bash
-# Live dry-run (no emails sent, state.json untouched)
+# Live dry-runs (no emails sent, state files untouched)
 python3 monitor.py --dry-run
+python3 brands_monitor.py --dry-run
 
 # Send a live test email locally
-SMTP_USER="you@gmail.com" SMTP_PASS="your-app-password" python3 monitor.py --test-email
+SMTP_USER="you@gmail.com" SMTP_PASS="your-app-password" python3 brands_monitor.py --test-email
 ```
