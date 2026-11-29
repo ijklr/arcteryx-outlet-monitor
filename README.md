@@ -51,9 +51,9 @@ Zero-dependency Python 3 + GitHub Actions monitors that check top outdoor and bo
 |---|---|---|
 | **Cult Small-Batch Down** | Feathered Friends | **>= 30% off** |
 | **Ultra-Premium Alpine / Urban** | Arc'teryx, Arc'teryx Veilance, Norrøna, Mission Workshop | **>= 45% off** |
-| **Premium Mountain** | Stio | **>= 55% off** |
-| **Top Outdoor & Heritage** | Patagonia, The North Face, Filson, Cotopaxi | **>= 60% off** |
-| **Secondary Outdoor / Technical** | Rab, Outdoor Research, Mountain Hardwear, Helly Hansen, Mammut, Flylow, Marmot, Black Diamond | **>= 65% off** |
+| **Top-Tier Outdoor & Heritage** | Patagonia, Filson | **>= 60% off** |
+| **Non-Top-Tier Technical / Mixed** | The North Face, Stio, Rab, Mammut, Outdoor Research, Black Diamond, Flylow | **>= 65% off** |
+| **Mid-Tier / Lifestyle / Clearance** | Cotopaxi, Mountain Hardwear, Helly Hansen, Marmot | **>= 70% off** |
 
 Edit `SOURCES`, `BRAND_MIN_DISCOUNT`, `TARGET_SIZES`, `WATCHLIST_URLS`, or `EXCLUDE_KEYWORDS` at the top of each script to customize.
 
