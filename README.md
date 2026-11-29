@@ -16,7 +16,7 @@ Zero-dependency Python 3 + GitHub Actions monitors that check top outdoor and bo
 
 | Source / Brand | Threshold | Endpoint |
 |---|---|---|
-| **Multi-Brand US Outdoor Retailers** *(Evo, Sports Basement, Outdoor Gear Exchange, Ascent Outdoors, Neptune Mountaineering, Next Adventure)* | **per-brand: Peak Design/Evergoods >= 40%, Arc'teryx >= 45%, Bellroy/Black Ember/WANDRD/Matador >= 50%, Patagonia/TNF/Osprey/Cotopaxi/Filson >= 60%** | `evo.com`, `shop.sportsbasement.com`, `gearx.com`, `ascentoutdoors.com`, `neptunemountaineering.com`, `nextadventure.net` |
+| **Multi-Brand US Outdoor Retailers** *(Evo, Sports Basement, Outdoor Gear Exchange, Ascent Outdoors, Neptune Mountaineering, Next Adventure)* | **per-brand: Peak Design/Evergoods/Arc'teryx >= 45%, Bellroy/Black Ember/WANDRD/Matador >= 50%, Patagonia/TNF/Osprey/Cotopaxi/Filson >= 60%** | `evo.com`, `shop.sportsbasement.com`, `gearx.com`, `ascentoutdoors.com`, `neptunemountaineering.com`, `nextadventure.net` |
 | **Cotopaxi** | **>= 60% off** | `cotopaxi.com/collections/all-packs` |
 | **Filson** | **>= 60% off** | `filson.com/collections/backpacks` |
 | **Bellroy** | **>= 50% off** | `products.bellroy.com/v2/products` (live price vs official RRP) |
@@ -24,8 +24,8 @@ Zero-dependency Python 3 + GitHub Actions monitors that check top outdoor and bo
 | **WANDRD** | **>= 50% off** | `wandrd.com/collections/backpacks` |
 | **Matador** | **>= 50% off** | `matadorequipment.com` backpack/travel/daypack collections |
 | **Arc'teryx Veilance Outlet** | **>= 50% off** | `outlet.arcteryx.com/us/en/c/veilance` |
-| **Evergoods** | **>= 40% off** | `evergoods.us/products.json` |
-| **Peak Design** | **>= 40% off** | `peakdesign.com/collections/{backpacks,overstock}` |
+| **Evergoods** | **>= 45% off** | `evergoods.us/products.json` |
+| **Peak Design** | **>= 45% off** | `peakdesign.com/collections/{backpacks,overstock}` |
 | **DSPTCH** | **>= 40% off** | `dsptch.com/collections/packs` |
 | **Sympl** | **>= 40% off** | `symplofficial.com/products.json` |
 | **Tortuga** | **>= 40% off** | `tortugabackpacks.com/products.json` |
@@ -37,7 +37,7 @@ Zero-dependency Python 3 + GitHub Actions monitors that check top outdoor and bo
 | **Aer** | **>= 30% off** | `aersf.com/products.json` |
 | **Able Carry** | **>= 30% off** | `ablecarry.com/products.json` |
 | **Tom Bihn** | **>= 25% off** | `tombihn.com/collections/backpacks` |
-| **Direct Watchlist** | **per-item** | Direct Shopify product URLs in `WATCHLIST_URLS` (starts with `evergoods.us/products/civic-bookbag-22l` >= 40% off) |
+| **Direct Watchlist** | **per-item** | Direct Shopify product URLs in `WATCHLIST_URLS` (starts with `evergoods.us/products/civic-bookbag-22l` >= 45% off) |
 
 ### 3. High-End Jackets — Men's `M` & Women's `S` (`jackets_monitor.py` / `.github/workflows/check-jackets.yml`)
 - **Styles:** Technical shells, down/insulated jackets & parkas, fleece/midlayers, and heritage/urban jackets (vests, kids'/teen, shirts, pants, and used/pre-owned/consignment items excluded).

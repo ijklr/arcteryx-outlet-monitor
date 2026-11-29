@@ -81,8 +81,8 @@ class SourceConfig:
 
 # Per-brand minimum discount thresholds for multi-brand authorized US outdoor retailers.
 RETAILER_VENDOR_MIN_DISCOUNT: dict[str, float] = {
-    "peak design": 40.0,
-    "evergoods": 40.0,
+    "peak design": 45.0,
+    "evergoods": 45.0,
     "arc'teryx": 45.0,
     "arcteryx": 45.0,
     "bellroy": 50.0,
@@ -98,7 +98,7 @@ RETAILER_VENDOR_MIN_DISCOUNT: dict[str, float] = {
 
 # Easy-to-edit per-source thresholds & endpoints — calibrated for rare, high-value deals only.
 SOURCES: tuple[SourceConfig, ...] = (
-    # --- Multi-brand authorized US outdoor retailers (per-brand cutoffs: 40%-60% off) ---
+    # --- Multi-brand authorized US outdoor retailers (per-brand cutoffs: 45%-60% off) ---
     SourceConfig(
         source_id="evo",
         display_name="Evo",
@@ -210,13 +210,13 @@ SOURCES: tuple[SourceConfig, ...] = (
         collections=("us/en/c/veilance",),
         required_title_keywords=("nomin", "backpack", "pack"),
     ),
-    # --- Premium carry & travel makers (>= 40% off) ---
+    # --- Premium carry & travel makers (>= 45% / >= 40% off) ---
     SourceConfig(
         source_id="evergoods",
         display_name="Evergoods",
         kind="shopify_all",
         base_url="https://evergoods.us",
-        min_discount_pct=40.0,
+        min_discount_pct=45.0,
         allowed_product_types=("backpack",),
     ),
     SourceConfig(
@@ -224,7 +224,7 @@ SOURCES: tuple[SourceConfig, ...] = (
         display_name="Peak Design",
         kind="peakdesign_remix",
         base_url="https://www.peakdesign.com",
-        min_discount_pct=40.0,
+        min_discount_pct=45.0,
         collections=("backpacks", "overstock"),
         required_title_keywords=("backpack",),
     ),
@@ -346,7 +346,7 @@ WATCHLIST_URLS: tuple[WatchlistItem, ...] = (
         url="https://evergoods.us/products/civic-bookbag-22l",
         source_id="evergoods",
         brand="EVERGOODS",
-        min_discount_pct=40.0,
+        min_discount_pct=45.0,
     ),
 )
 
@@ -1264,7 +1264,9 @@ def _source_threshold_label(source: SourceConfig) -> str:
     if source.kind == "shopify_watchlist":
         return "per-item thresholds"
     if source.use_retailer_brand_thresholds:
-        return "per-brand cutoffs: 40%-60% off"
+        lo = min(RETAILER_VENDOR_MIN_DISCOUNT.values())
+        hi = max(RETAILER_VENDOR_MIN_DISCOUNT.values())
+        return f"per-brand cutoffs: {lo:g}%-{hi:g}% off"
     return f">={source.min_discount_pct:g}% off"
 
 
