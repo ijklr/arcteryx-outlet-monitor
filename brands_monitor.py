@@ -42,7 +42,7 @@ HTTP_TIMEOUT_SECONDS = 20
 HTTP_MAX_RETRIES = 3
 SHOPIFY_PAGE_LIMIT = 250
 SHOPIFY_MAX_PAGES = 8
-MAX_CONCURRENT_SOURCES = 6
+MAX_CONCURRENT_SOURCES = 4
 
 # Bellroy's public RRP price_role_identifier (used alongside live customer/context price list)
 BELLROY_RRP_PRICE_ROLE = "lJ1AxIwXvMfgKx8AtLRs4Q=="
@@ -65,12 +65,13 @@ class SourceConfig:
     display_name: str
     # Supported kinds:
     #   "shopify_all", "shopify_collections", "peakdesign_remix",
-    #   "bellroy_api", "arcteryx_outlet"
+    #   "bellroy_api", "arcteryx_outlet", "shopify_watchlist"
     kind: str
     base_url: str
     min_discount_pct: float  # Inclusive threshold (>= min_discount_pct)
     collections: tuple[str, ...] = ()
     allowed_vendors: tuple[str, ...] = ()  # Empty = accept all vendors from store
+    use_retailer_brand_thresholds: bool = False  # Look up vendor in RETAILER_VENDOR_MIN_DISCOUNT
     allowed_product_types: tuple[str, ...] = ()  # Empty = use title/tag/exclusion rules
     required_tags: tuple[str, ...] = ()  # If non-empty, product tags must contain at least one
     required_title_keywords: tuple[str, ...] = ()  # If non-empty, title must contain at least one
@@ -78,26 +79,79 @@ class SourceConfig:
     ignore_excluded_product_types: bool = False
 
 
+# Per-brand minimum discount thresholds for multi-brand authorized US outdoor retailers.
+RETAILER_VENDOR_MIN_DISCOUNT: dict[str, float] = {
+    "peak design": 40.0,
+    "evergoods": 40.0,
+    "arc'teryx": 45.0,
+    "arcteryx": 45.0,
+    "bellroy": 50.0,
+    "black ember": 50.0,
+    "wandrd": 50.0,
+    "matador": 50.0,
+    "patagonia": 60.0,
+    "the north face": 60.0,
+    "osprey": 60.0,
+    "cotopaxi": 60.0,
+    "filson": 60.0,
+}
+
 # Easy-to-edit per-source thresholds & endpoints — calibrated for rare, high-value deals only.
 SOURCES: tuple[SourceConfig, ...] = (
-    # --- Major outdoor & travel brands via open US retailers (>= 60% off) ---
+    # --- Multi-brand authorized US outdoor retailers (per-brand cutoffs: 40%-60% off) ---
     SourceConfig(
         source_id="evo",
-        display_name="Evo (Patagonia, TNF, Osprey, Cotopaxi)",
+        display_name="Evo",
         kind="shopify_collections",
         base_url="https://www.evo.com",
         min_discount_pct=60.0,
         collections=("backpacks", "daypacks", "travel-backpacks", "sale-backpacks"),
-        allowed_vendors=("patagonia", "the north face", "osprey", "cotopaxi"),
+        use_retailer_brand_thresholds=True,
     ),
     SourceConfig(
         source_id="sportsbasement",
-        display_name="Sports Basement (Patagonia, TNF, Osprey, Cotopaxi)",
+        display_name="Sports Basement",
         kind="shopify_collections",
         base_url="https://shop.sportsbasement.com",
         min_discount_pct=60.0,
         collections=("daypacks", "travel-backpacks", "backpacking-and-hiking-backpacks"),
-        allowed_vendors=("patagonia", "the north face", "osprey", "cotopaxi"),
+        use_retailer_brand_thresholds=True,
+    ),
+    SourceConfig(
+        source_id="gearx",
+        display_name="Outdoor Gear Exchange",
+        kind="shopify_collections",
+        base_url="https://www.gearx.com",
+        min_discount_pct=60.0,
+        collections=("daypacks", "urban-packs", "travel-packs-luggage", "hiking-packs"),
+        use_retailer_brand_thresholds=True,
+    ),
+    SourceConfig(
+        source_id="ascentoutdoors",
+        display_name="Ascent Outdoors",
+        kind="shopify_collections",
+        base_url="https://ascentoutdoors.com",
+        min_discount_pct=60.0,
+        collections=("packs", "day-packs"),
+        use_retailer_brand_thresholds=True,
+    ),
+    SourceConfig(
+        source_id="neptune",
+        display_name="Neptune Mountaineering",
+        kind="shopify_collections",
+        base_url="https://neptunemountaineering.com",
+        min_discount_pct=60.0,
+        collections=("backpacks", "daypacks"),
+        use_retailer_brand_thresholds=True,
+    ),
+    SourceConfig(
+        source_id="nextadventure",
+        display_name="Next Adventure",
+        kind="shopify_collections",
+        base_url="https://www.nextadventure.net",
+        min_discount_pct=60.0,
+        collections=("c-backpacks",),
+        use_retailer_brand_thresholds=True,
     ),
     SourceConfig(
         source_id="cotopaxi",
@@ -348,27 +402,50 @@ EXCLUDE_KEYWORDS: tuple[str, ...] = (
     "chalk bag",
     "rain cover",
     "raincover",
+    "rain fly",
+    "rainfly",
     "hip belt",
     "hip pad",
     "bottle holder",
     "zipper pull",
     "bundle",
     "travel together",
-    # Vests & avalanche airbags
+    # Vests, avalanche airbags & climbing-only Arc'teryx sacks
     "vest",
     "airbag",
     "litric",
     "avalanche",
-    # Kids / youth / used / refurbished / display items
+    "alpha fl",
+    "alpha sl",
+    "alpha ar",
+    "konseal",
+    "verro",
+    # Kids / youth / dog / used / consignment / refurbished / display items
     "kid's",
     "kids'",
     "kids",
     "youth",
+    "junior",
+    "jr",
+    "jr.",
     "little kids",
     "refugito",
+    "dog",
     "used",
+    "pre-owned",
+    "preowned",
+    "consignment",
+    "secondhand",
+    "second-hand",
     "refurbished",
+    "demo",
     "display model",
+)
+
+# Reject pre-owned / consignment / rental / demo items tagged on Shopify stores
+EXCLUDED_TAG_RE = re.compile(
+    r"(?<!\w)(?:used|pre-owned|preowned|consignment|secondhand|second-hand|refurbished|rental|demo)(?!\w)",
+    re.IGNORECASE,
 )
 
 # Product types to always skip unless source.ignore_excluded_product_types is True
@@ -425,6 +502,20 @@ class DealMatch:
 # ---------------------------------------------------------------------------
 
 
+def normalize_vendor(vendor: str) -> str:
+    cleaned = re.sub(r"[®™]", "", vendor or "").strip().lower()
+    return re.sub(r"\s+", " ", cleaned)
+
+
+def resolve_source_min_discount(source: SourceConfig, vendor: str) -> float | None:
+    """Return minimum discount % for a product, or None if vendor is not tracked."""
+    if source.use_retailer_brand_thresholds:
+        return RETAILER_VENDOR_MIN_DISCOUNT.get(normalize_vendor(vendor))
+    if source.allowed_vendors and normalize_vendor(vendor) not in source.allowed_vendors:
+        return None
+    return source.min_discount_pct
+
+
 def _matches_exclude_keyword(title_lower: str) -> str | None:
     # Exclude standalone duffels while allowing real backpack hybrids such as
     # Aer "Duffel Pack 3", Filson "Dryden Duffle Pack", and TNF "Refractor Duffel Pack".
@@ -452,14 +543,18 @@ def check_product_eligible(
     title_clean = title.strip()
     title_lower = title_clean.lower()
     ptype_lower = product_type.strip().lower()
-    vendor_lower = vendor.strip().lower()
     tags_lower = {str(t).strip().lower() for t in tags if t is not None}
 
     if not title_lower:
         return False, "empty title"
 
-    if source.allowed_vendors and vendor_lower not in source.allowed_vendors:
-        return False, f"vendor '{vendor}' not in allowed list"
+    if resolve_source_min_discount(source, vendor) is None:
+        return False, f"vendor '{vendor}' not in tracked list"
+
+    for tag in tags:
+        tag_str = str(tag or "").strip()
+        if tag_str and EXCLUDED_TAG_RE.search(tag_str):
+            return False, f"excluded by tag '{tag_str}'"
 
     if not source.ignore_excluded_product_types and ptype_lower in EXCLUDED_PRODUCT_TYPES:
         return False, f"excluded product_type '{product_type}'"
@@ -612,6 +707,11 @@ def _extract_shopify_deals(
         if not ok or not handle:
             continue
 
+        min_disc = resolve_source_min_discount(source, vendor)
+        if min_disc is None:
+            continue
+        brand_display = re.sub(r"[®™]", "", vendor).strip() or source.display_name
+
         eligible_products += 1
         default_img = ""
         images = prod.get("images") or []
@@ -636,7 +736,7 @@ def _extract_shopify_deals(
                 continue
 
             raw_discount = (compare_at - price) / compare_at * 100.0
-            if round(raw_discount, 2) < source.min_discount_pct:
+            if round(raw_discount, 2) < min_disc:
                 continue
 
             state_key = f"{source.source_id}:{var_id}"
@@ -657,14 +757,14 @@ def _extract_shopify_deals(
                 state_key=state_key,
                 source_id=source.source_id,
                 source_name=source.display_name,
-                brand=vendor,
+                brand=brand_display,
                 product_name=title,
                 variant_label=var_title,
                 url=product_url,
                 price=price,
                 compare_at_price=compare_at,
                 discount_pct=round(raw_discount, 1),
-                min_discount_pct=source.min_discount_pct,
+                min_discount_pct=min_disc,
                 image_url=var_img,
             )
 
@@ -1050,11 +1150,20 @@ def scan_source(source: SourceConfig) -> tuple[dict[str, DealMatch], int, int]:
 
     if source.kind == "shopify_collections":
         all_products: list[dict[str, Any]] = []
+        ok_collections = 0
         for col in source.collections:
-            batch = _fetch_shopify_paginated(
-                f"{source.base_url.rstrip('/')}/collections/{col}/products.json"
-            )
+            try:
+                batch = _fetch_shopify_paginated(
+                    f"{source.base_url.rstrip('/')}/collections/{col}/products.json"
+                )
+            except urllib.error.HTTPError as exc:
+                if exc.code == 404:
+                    continue
+                raise
+            ok_collections += 1
             all_products.extend(batch)
+        if source.collections and ok_collections == 0:
+            raise RuntimeError(f"All collections returned 404 for {source.display_name}")
         return _extract_shopify_deals(source, all_products)
 
     if source.kind == "peakdesign_remix":
@@ -1151,6 +1260,14 @@ def _format_price(amount: float) -> str:
     return f"${amount:,.2f}"
 
 
+def _source_threshold_label(source: SourceConfig) -> str:
+    if source.kind == "shopify_watchlist":
+        return "per-item thresholds"
+    if source.use_retailer_brand_thresholds:
+        return "per-brand cutoffs: 40%-60% off"
+    return f">={source.min_discount_pct:g}% off"
+
+
 def send_deals_alert(new_deals: list[DealMatch]) -> None:
     """Send a grouped plain-text + HTML alert email for newly qualifying deals."""
     sorted_deals = sorted(
@@ -1181,13 +1298,14 @@ def send_deals_alert(new_deals: list[DealMatch]) -> None:
         "",
     ]
     for source_name, items in grouped.items():
-        thresh = items[0].min_discount_pct
-        plain_lines.append(f"=== {source_name} (>={thresh:g}% off) ===")
+        thresh_set = sorted({i.min_discount_pct for i in items})
+        group_thresh = f">={thresh_set[0]:g}% off" if len(thresh_set) == 1 else "per-brand cutoffs"
+        plain_lines.append(f"=== {source_name} ({group_thresh}) ===")
         for item in items:
             plain_lines.extend(
                 [
                     f"- {item.product_name} ({item.variant_label})",
-                    f"  Brand: {item.brand} | Price: {_format_price(item.price)} (was {_format_price(item.compare_at_price)} — {item.discount_pct:.1f}% off)",
+                    f"  Brand: {item.brand} | Price: {_format_price(item.price)} (was {_format_price(item.compare_at_price)} — {item.discount_pct:.1f}% off, cutoff >={item.min_discount_pct:g}%)",
                     f"  Link: {item.url}",
                 ]
             )
@@ -1196,7 +1314,8 @@ def send_deals_alert(new_deals: list[DealMatch]) -> None:
 
     html_sections: list[str] = []
     for source_name, items in grouped.items():
-        thresh = items[0].min_discount_pct
+        thresh_set = sorted({i.min_discount_pct for i in items})
+        group_thresh_html = f"&ge;{thresh_set[0]:g}% off" if len(thresh_set) == 1 else "per-brand cutoffs"
         cards: list[str] = []
         for item in items:
             img_html = ""
@@ -1231,7 +1350,7 @@ def send_deals_alert(new_deals: list[DealMatch]) -> None:
             )
         html_sections.append(
             f'<h3 style="margin:18px 0 8px 0;font-size:15px;border-bottom:1px solid #e5e7eb;padding-bottom:4px;">'
-            f"{html.escape(source_name)} <span style=\"color:#6b7280;font-weight:400;font-size:13px;\">(&ge;{thresh:g}% off)</span></h3>"
+            f"{html.escape(source_name)} <span style=\"color:#6b7280;font-weight:400;font-size:13px;\">({group_thresh_html})</span></h3>"
             f"{''.join(cards)}"
         )
 
@@ -1256,7 +1375,7 @@ def send_test_email(
     subject = "[Backpack Deals] Test Email — Multi-Brand Monitor is Active"
 
     stats_plain = "\n".join(
-        f"  - {src.display_name} (>={src.min_discount_pct:g}% off): "
+        f"  - {src.display_name} ({_source_threshold_label(src)}): "
         + (f"ERROR: {err}" if err else f"{el_p} backpacks checked, {match_cnt} matching deal(s)")
         for src, el_p, _, match_cnt, err in source_stats
     )
@@ -1278,7 +1397,7 @@ def send_test_email(
     )
 
     stats_html = "".join(
-        f"<li><strong>{html.escape(src.display_name)}</strong> (&ge;{src.min_discount_pct:g}% off): "
+        f"<li><strong>{html.escape(src.display_name)}</strong> ({html.escape(_source_threshold_label(src))}): "
         + (
             f'<span style="color:#b91c1c;">ERROR: {html.escape(err)}</span>'
             if err
@@ -1340,11 +1459,7 @@ def run_monitor(
         results = list(pool.map(_scan_one, sources))
 
     for source, matches, eligible_products, checked_variants, err in results:
-        thresh_label = (
-            "per-item thresholds"
-            if source.kind == "shopify_watchlist"
-            else f">={source.min_discount_pct:g}% off"
-        )
+        thresh_label = _source_threshold_label(source)
         print(f"Checking {source.display_name} ({thresh_label})...")
         if err:
             print(f"  [ERROR] {source.display_name} failed: {err}", file=sys.stderr)
@@ -1361,7 +1476,7 @@ def run_monitor(
             print(
                 f"    [MATCH] {deal.brand} | {deal.product_name} ({deal.variant_label}) | "
                 f"{_format_price(deal.price)} (was {_format_price(deal.compare_at_price)}, "
-                f"{deal.discount_pct:.1f}% off) | {deal.url}"
+                f"{deal.discount_pct:.1f}% off, cutoff >={deal.min_discount_pct:g}%) | {deal.url}"
             )
             current_matches.setdefault(deal.state_key, deal)
 

@@ -16,8 +16,7 @@ Zero-dependency Python 3 + GitHub Actions monitors that check top outdoor and bo
 
 | Source / Brand | Threshold | Endpoint |
 |---|---|---|
-| **Patagonia, The North Face, Osprey, Cotopaxi** *(via Evo)* | **>= 60% off** | `evo.com` backpack/daypack/travel/sale collections |
-| **Patagonia, The North Face, Osprey, Cotopaxi** *(via Sports Basement)* | **>= 60% off** | `shop.sportsbasement.com` daypack/travel/hiking collections |
+| **Multi-Brand US Outdoor Retailers** *(Evo, Sports Basement, Outdoor Gear Exchange, Ascent Outdoors, Neptune Mountaineering, Next Adventure)* | **per-brand: Peak Design/Evergoods >= 40%, Arc'teryx >= 45%, Bellroy/Black Ember/WANDRD/Matador >= 50%, Patagonia/TNF/Osprey/Cotopaxi/Filson >= 60%** | `evo.com`, `shop.sportsbasement.com`, `gearx.com`, `ascentoutdoors.com`, `neptunemountaineering.com`, `nextadventure.net` |
 | **Cotopaxi** | **>= 60% off** | `cotopaxi.com/collections/all-packs` |
 | **Filson** | **>= 60% off** | `filson.com/collections/backpacks` |
 | **Bellroy** | **>= 50% off** | `products.bellroy.com/v2/products` (live price vs official RRP) |
@@ -41,9 +40,9 @@ Zero-dependency Python 3 + GitHub Actions monitors that check top outdoor and bo
 | **Direct Watchlist** | **per-item** | Direct Shopify product URLs in `WATCHLIST_URLS` (starts with `evergoods.us/products/civic-bookbag-22l` >= 40% off) |
 
 ### 3. High-End Jackets — Men's `M` & Women's `S` (`jackets_monitor.py` / `.github/workflows/check-jackets.yml`)
-- **Styles:** Technical shells, down/insulated jackets & parkas, fleece/midlayers, and heritage/urban jackets (vests, kids'/teen, shirts, pants, and used items excluded).
+- **Styles:** Technical shells, down/insulated jackets & parkas, fleece/midlayers, and heritage/urban jackets (vests, kids'/teen, shirts, pants, and used/pre-owned/consignment items excluded).
 - **Sizes:** Exact **Men's M** and **Women's S** (clearly separated and badged in alert emails).
-- **Stores:** Arc'teryx US Outlet & Veilance, Evo, Sports Basement, Feathered Friends, Filson, Stio, Outdoor Research, Cotopaxi, Flylow, and Mission Workshop.
+- **Stores:** Arc'teryx US Outlet & Veilance, Evo, Sports Basement, Feathered Friends, Outdoor Gear Exchange (`gearx.com`), Ascent Outdoors, Neptune Mountaineering, Next Adventure, Filson, Stio, Outdoor Research, Cotopaxi, Flylow, and Mission Workshop.
 - **State file:** `jackets_state.json`
 - **Schedule:** `2,12,22,32,42,52 * * * *`
 

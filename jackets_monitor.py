@@ -4,9 +4,8 @@
 Monitors technical shells, down/insulated jackets, fleeces/midlayers, and
 heritage/urban jackets across:
   - Arc'teryx US Outlet & Veilance (Men's M & Women's S)
-  - Evo (Arc'teryx, Patagonia, TNF, Norrøna, Rab, Stio, OR, MHW, Mammut, Flylow, HH, Marmot, Cotopaxi, BD)
-  - Sports Basement (Patagonia, TNF, Rab, OR, MHW, Cotopaxi, HH, Marmot)
-  - Feathered Friends (Feathered Friends down + Arc'teryx, Patagonia, Rab, OR)
+  - Evo, Sports Basement, Feathered Friends, Outdoor Gear Exchange (GearX),
+    Ascent Outdoors, Neptune Mountaineering, and Next Adventure
   - Direct makers: Filson, Stio, Outdoor Research, Cotopaxi, Flylow, Mission Workshop
 
 Uses strict per-brand discount thresholds so only rare, high-value deals alert.
@@ -84,6 +83,7 @@ BRAND_MIN_DISCOUNT: dict[str, float] = {
     "feathered friends": 30.0,
     # Ultra-premium alpine / technical / urban outerwear
     "arc'teryx": 45.0,
+    "arcteryx": 45.0,
     "arc'teryx veilance": 45.0,
     "norrona": 45.0,
     "norrøna": 45.0,
@@ -114,7 +114,7 @@ HTTP_TIMEOUT_SECONDS = 20
 HTTP_MAX_RETRIES = 3
 SHOPIFY_PAGE_LIMIT = 250
 SHOPIFY_MAX_PAGES = 6
-MAX_CONCURRENT_SOURCES = 6
+MAX_CONCURRENT_SOURCES = 4
 
 NEXT_DATA_RE = re.compile(
     r'<script[^>]*\bid=["\']__NEXT_DATA__["\'][^>]*>(.*?)</script>',
@@ -209,6 +209,55 @@ SOURCES: tuple[JacketSource, ...] = (
             CollectionSpec("womens-hardshells", gender="womens"),
             CollectionSpec("womens-softshells", gender="womens"),
             CollectionSpec("down-apparel", gender="auto", default_gender="mens"),
+        ),
+    ),
+    JacketSource(
+        source_id="gearx",
+        display_name="Outdoor Gear Exchange",
+        kind="shopify_collections",
+        base_url="https://www.gearx.com",
+        collections=(
+            CollectionSpec("mens-jackets", gender="mens"),
+            CollectionSpec("mens-fleece-tops", gender="mens"),
+            CollectionSpec("womens-jackets", gender="womens"),
+            CollectionSpec("womens-fleece-tops", gender="womens"),
+        ),
+    ),
+    JacketSource(
+        source_id="ascentoutdoors",
+        display_name="Ascent Outdoors",
+        kind="shopify_collections",
+        base_url="https://ascentoutdoors.com",
+        collections=(
+            CollectionSpec("mens-jackets", gender="mens"),
+            CollectionSpec("mens-fleece-jackets", gender="mens"),
+            CollectionSpec("womens-jackets", gender="womens"),
+            CollectionSpec("womens-fleece-jackets", gender="womens"),
+        ),
+    ),
+    JacketSource(
+        source_id="neptune",
+        display_name="Neptune Mountaineering",
+        kind="shopify_collections",
+        base_url="https://neptunemountaineering.com",
+        collections=(
+            CollectionSpec("mens-outerwear", gender="mens"),
+            CollectionSpec("mens-fleece", gender="mens"),
+            CollectionSpec("womens-outerwear", gender="womens"),
+            CollectionSpec("womens-fleece-jackets", gender="womens"),
+        ),
+    ),
+    JacketSource(
+        source_id="nextadventure",
+        display_name="Next Adventure",
+        kind="shopify_collections",
+        base_url="https://www.nextadventure.net",
+        collections=(
+            CollectionSpec("c-snow-jackets", gender="auto"),
+            CollectionSpec("c-puffy-jacket", gender="auto"),
+            CollectionSpec("c-fleece-jacket", gender="auto"),
+            CollectionSpec("c-shells-rain", gender="auto"),
+            CollectionSpec("c-casual-jackets", gender="auto"),
         ),
     ),
     JacketSource(
@@ -398,6 +447,8 @@ EXCLUDE_KEYWORDS: tuple[str, ...] = (
     "kids'",
     "junior",
     "juniors",
+    "jr",
+    "jr.",
     "boy",
     "boys",
     "boy's",
@@ -409,13 +460,25 @@ EXCLUDE_KEYWORDS: tuple[str, ...] = (
     "toddler",
     "infant",
     "baby",
+    "dog",
     "used",
+    "pre-owned",
+    "preowned",
+    "consignment",
     "refurbished",
     "secondhand",
+    "second-hand",
+    "demo",
 )
 
-MENS_RE = re.compile(r"\bmen'?s\b", re.IGNORECASE)
-WOMENS_RE = re.compile(r"\bwomen'?s\b", re.IGNORECASE)
+# Reject pre-owned / consignment / rental / demo items tagged on Shopify stores
+EXCLUDED_TAG_RE = re.compile(
+    r"(?<!\w)(?:used|pre-owned|preowned|consignment|secondhand|second-hand|refurbished|rental|demo)(?!\w)",
+    re.IGNORECASE,
+)
+
+MENS_RE = re.compile(r"\b(?:men'?s|m's)\b", re.IGNORECASE)
+WOMENS_RE = re.compile(r"\b(?:women'?s|w's)\b", re.IGNORECASE)
 W_PREFIX_RE = re.compile(r"^w\s+", re.IGNORECASE)
 M_PREFIX_RE = re.compile(r"^m\s+", re.IGNORECASE)
 
@@ -480,10 +543,21 @@ def resolve_brand_threshold(source: JacketSource, vendor: str) -> tuple[str, flo
     return vendor, None
 
 
-def resolve_genders(col: CollectionSpec, title: str) -> list[str]:
+def resolve_genders(
+    col: CollectionSpec,
+    title: str,
+    tags: list[str] | tuple[str, ...] = (),
+) -> list[str]:
     """Determine which target gender(s) ('mens' and/or 'womens') a product applies to."""
     has_w = bool(WOMENS_RE.search(title) or W_PREFIX_RE.search(title))
     has_m = bool(MENS_RE.search(title) or M_PREFIX_RE.search(title))
+
+    if not has_w and not has_m and tags:
+        tags_lower = {str(t).strip().lower() for t in tags if t is not None}
+        if tags_lower & {"women's", "womens", "women"}:
+            has_w = True
+        if tags_lower & {"men's", "mens", "men"}:
+            has_m = True
 
     if col.gender == "mens":
         if has_w and not has_m:
@@ -507,10 +581,19 @@ def resolve_genders(col: CollectionSpec, title: str) -> list[str]:
     return []
 
 
-def is_eligible_jacket(source: JacketSource, title: str) -> tuple[bool, str]:
+def is_eligible_jacket(
+    source: JacketSource,
+    title: str,
+    tags: list[str] | tuple[str, ...] = (),
+) -> tuple[bool, str]:
     title_lower = title.strip().lower()
     if not title_lower:
         return False, "empty title"
+
+    for tag in tags:
+        tag_str = str(tag or "").strip()
+        if tag_str and EXCLUDED_TAG_RE.search(tag_str):
+            return False, f"excluded by tag '{tag_str}'"
 
     # Reject standalone shirts (while keeping "overshirt" / "shirt jacket" / "shacket")
     if (
@@ -676,11 +759,15 @@ def _scan_shopify_source(source: JacketSource) -> tuple[dict[str, JacketDeal], i
             if min_disc is None:
                 continue
 
-            ok, _ = is_eligible_jacket(source, title)
+            tags = prod.get("tags") or ()
+            if isinstance(tags, str):
+                tags = [t.strip() for t in tags.split(",") if t.strip()]
+
+            ok, _ = is_eligible_jacket(source, title, tags=tags)
             if not ok:
                 continue
 
-            genders = resolve_genders(col, title)
+            genders = resolve_genders(col, title, tags=tags)
             if not genders:
                 continue
 
