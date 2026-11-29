@@ -39,8 +39,8 @@ Zero-dependency Python 3 + GitHub Actions monitors that check top outdoor and bo
 | **Tom Bihn** | **>= 25% off** | `tombihn.com/collections/backpacks` |
 | **Direct Watchlist** | **per-item** | Direct Shopify product URLs in `WATCHLIST_URLS` (starts with `evergoods.us/products/civic-bookbag-22l` >= 45% off) |
 
-### 3. High-End Jackets — Men's `M` & Women's `S` (`jackets_monitor.py` / `.github/workflows/check-jackets.yml`)
-- **Styles:** Technical shells, down/insulated jackets & parkas, fleece/midlayers, and heritage/urban jackets (vests, kids'/teen, shirts, pants, and used/pre-owned/consignment items excluded).
+### 3. High-End Jackets & Fleeces — Men's `M` & Women's `S` (`jackets_monitor.py` / `.github/workflows/check-jackets.yml`)
+- **Styles:** Technical shells, down/insulated jackets & parkas, fleeces (full-zip, half-zip, pullovers, hoodies, and fleece crews like R1/R2, Kyanite/Delta/Covert, Synchilla, Better Sweater, Polartec/Sherpa), and heritage/urban jackets (vests, kids'/teen, cotton tees/crewnecks, sun hoodies, base layers, pants, bags, and used/pre-owned/consignment items excluded).
 - **Sizes:** Exact **Men's M** and **Women's S** (clearly separated and badged in alert emails).
 - **Stores:** Arc'teryx US Outlet & Veilance, Evo, Sports Basement, Feathered Friends, Outdoor Gear Exchange (`gearx.com`), Ascent Outdoors, Neptune Mountaineering, Next Adventure, Filson, Stio, Outdoor Research, Cotopaxi, Flylow, and Mission Workshop.
 - **State file:** `jackets_state.json`

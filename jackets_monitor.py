@@ -133,6 +133,7 @@ class CollectionSpec:
     handle: str  # Shopify collection handle or Arc'teryx Outlet path
     gender: str  # "mens", "womens", or "auto"
     default_gender: str = ""  # Fallback when gender=="auto" and title omits gender
+    require_keyword: str = ""  # "", "jacket" (jackets+fleeces), or "fleece" (fleeces only)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -181,8 +182,11 @@ SOURCES: tuple[JacketSource, ...] = (
         collections=(
             CollectionSpec("sale-mens-jackets", gender="mens"),
             CollectionSpec("mens-jackets", gender="mens"),
+            CollectionSpec("mens-hoodies-sweatshirts", gender="mens", require_keyword="fleece"),
             CollectionSpec("sale-womens-jackets", gender="womens"),
             CollectionSpec("womens-jackets", gender="womens"),
+            CollectionSpec("womens-hoodies-sweatshirts", gender="womens", require_keyword="fleece"),
+            CollectionSpec("1-4-zip-fleece-pullovers", gender="auto"),
         ),
     ),
     JacketSource(
@@ -195,6 +199,7 @@ SOURCES: tuple[JacketSource, ...] = (
             CollectionSpec("mens-fleece", gender="mens"),
             CollectionSpec("womens-jackets", gender="womens"),
             CollectionSpec("womens-fleece", gender="womens"),
+            CollectionSpec("fleece", gender="auto"),
         ),
     ),
     JacketSource(
@@ -206,8 +211,10 @@ SOURCES: tuple[JacketSource, ...] = (
             CollectionSpec("mens-down-jackets", gender="mens"),
             CollectionSpec("mens-hardshells", gender="mens"),
             CollectionSpec("mens-softshells", gender="mens"),
+            CollectionSpec("mens-apparel", gender="mens", require_keyword="fleece"),
             CollectionSpec("womens-hardshells", gender="womens"),
             CollectionSpec("womens-softshells", gender="womens"),
+            CollectionSpec("womens-apparel", gender="womens", require_keyword="fleece"),
             CollectionSpec("down-apparel", gender="auto", default_gender="mens"),
         ),
     ),
@@ -231,8 +238,10 @@ SOURCES: tuple[JacketSource, ...] = (
         collections=(
             CollectionSpec("mens-jackets", gender="mens"),
             CollectionSpec("mens-fleece-jackets", gender="mens"),
+            CollectionSpec("mens-sweaters-sweatshirts", gender="mens", require_keyword="fleece"),
             CollectionSpec("womens-jackets", gender="womens"),
             CollectionSpec("womens-fleece-jackets", gender="womens"),
+            CollectionSpec("womens-sweaters-sweatshirts", gender="womens", require_keyword="fleece"),
         ),
     ),
     JacketSource(
@@ -268,7 +277,10 @@ SOURCES: tuple[JacketSource, ...] = (
         fixed_brand="Filson",
         collections=(
             CollectionSpec("outerwear", gender="auto", default_gender="mens"),
+            CollectionSpec("fleece-jackets", gender="auto", default_gender="mens"),
+            CollectionSpec("14-oz-heritage-fleece", gender="auto", default_gender="mens"),
             CollectionSpec("womens-outerwear", gender="womens"),
+            CollectionSpec("womens-fleece-jackets", gender="womens"),
         ),
     ),
     JacketSource(
@@ -280,8 +292,10 @@ SOURCES: tuple[JacketSource, ...] = (
         collections=(
             CollectionSpec("mens-jackets", gender="mens"),
             CollectionSpec("mens-fleece", gender="mens"),
+            CollectionSpec("mens-midlayers", gender="mens", require_keyword="fleece"),
             CollectionSpec("womens-jackets", gender="womens"),
             CollectionSpec("womens-fleece", gender="womens"),
+            CollectionSpec("womens-midlayers", gender="womens", require_keyword="fleece"),
         ),
     ),
     JacketSource(
@@ -295,6 +309,7 @@ SOURCES: tuple[JacketSource, ...] = (
             CollectionSpec("mens-fleece", gender="mens"),
             CollectionSpec("womens-jackets", gender="womens"),
             CollectionSpec("womens-fleece", gender="womens"),
+            CollectionSpec("fleece-collection", gender="auto"),
         ),
     ),
     JacketSource(
@@ -305,6 +320,9 @@ SOURCES: tuple[JacketSource, ...] = (
         fixed_brand="Cotopaxi",
         collections=(
             CollectionSpec("outerwear", gender="auto"),
+            CollectionSpec("lightweight-fleece", gender="auto"),
+            CollectionSpec("teca-fleece", gender="auto"),
+            CollectionSpec("high-pile-fleece", gender="auto"),
         ),
     ),
     JacketSource(
@@ -315,7 +333,11 @@ SOURCES: tuple[JacketSource, ...] = (
         fixed_brand="Flylow",
         collections=(
             CollectionSpec("mens-jackets", gender="mens"),
+            CollectionSpec("mens-fleece", gender="mens"),
+            CollectionSpec("mens-midlayers", gender="mens"),
             CollectionSpec("womens-jackets", gender="womens"),
+            CollectionSpec("womens-fleece", gender="womens"),
+            CollectionSpec("womens-midlayers", gender="womens"),
         ),
     ),
     JacketSource(
@@ -326,8 +348,54 @@ SOURCES: tuple[JacketSource, ...] = (
         fixed_brand="Mission Workshop",
         collections=(
             CollectionSpec("mens-jackets-outerwear", gender="mens"),
+            CollectionSpec("mission-hoodies-sweaters", gender="mens", require_keyword="fleece"),
         ),
     ),
+)
+
+# Keywords identifying genuine technical/heritage fleeces in mixed hoodie/apparel collections
+FLEECE_KEYWORDS: tuple[str, ...] = (
+    "fleece",
+    "polartec",
+    "sherpa",
+    "high-pile",
+    "high pile",
+    "microfleece",
+    "micro-fleece",
+    "synchilla",
+    "snap-t",
+    "better sweater",
+    "micro-d",
+    "micro d",
+    "retro-x",
+    "retro pile",
+    "los gatos",
+    "r1",
+    "r2",
+    "kyanite",
+    "delta",
+    "covert",
+    "thermal pro",
+    "power stretch",
+    "powerstretch",
+    "power grid",
+    "grid",
+    "warm1",
+    "warm2",
+    "warm3",
+    "graviton",
+    "nexus",
+    "vigor",
+    "turpin",
+    "wilcox",
+    "teca",
+    "abrazo",
+    "otero",
+    "amado",
+    "midlayer",
+    "mid-layer",
+    "zip neck",
+    "zip-neck",
 )
 
 # Keywords confirming a jacket/outerwear/fleece item in mixed collections (like Veilance)
@@ -353,9 +421,16 @@ JACKET_KEYWORDS: tuple[str, ...] = (
     "smock",
 )
 
+# Excluded only when the item is NOT a fleece (keeps Patagonia R1 Air Crew, Synchilla Crew, etc.)
+NON_FLEECE_EXCLUDE_KEYWORDS: tuple[str, ...] = (
+    "crew neck",
+    "crewneck",
+    "mockneck",
+)
+
 # Easy-to-edit exclusion keywords matched as exact whole words/phrases (case-insensitive)
 EXCLUDE_KEYWORDS: tuple[str, ...] = (
-    # Non-jacket clothing
+    # Non-jacket / non-fleece clothing
     "vest",
     "vests",
     "gilet",
@@ -386,10 +461,9 @@ EXCLUDE_KEYWORDS: tuple[str, ...] = (
     "tank",
     "tanks",
     "henley",
-    "crew neck",
-    "crewneck",
-    "fleece crew",
-    "mockneck",
+    "sun hoody",
+    "sun hoodie",
+    "capilene",
     "cardigan",
     "base layer",
     "baselayer",
@@ -397,15 +471,19 @@ EXCLUDE_KEYWORDS: tuple[str, ...] = (
     "jumpsuit",
     "overall",
     "overalls",
-    # Accessories & gear
+    # Accessories & gear (including fleece bags/slings/hats/gloves)
     "beanie",
     "beanies",
     "hat",
     "hats",
     "cap",
     "caps",
+    "headband",
+    "ear warmer",
     "glove",
     "gloves",
+    "mitt",
+    "mitts",
     "mitten",
     "mittens",
     "sock",
@@ -416,12 +494,27 @@ EXCLUDE_KEYWORDS: tuple[str, ...] = (
     "booties",
     "shoe",
     "shoes",
+    "slipper",
+    "slippers",
     "gaiter",
     "gaiters",
     "balaclava",
     "scarf",
     "belt",
     "belts",
+    "bag",
+    "bags",
+    "sling",
+    "slings",
+    "tote",
+    "totes",
+    "fanny",
+    "hip pack",
+    "waist pack",
+    "crossbody",
+    "cross-body",
+    "pouch",
+    "pouches",
     "backpack",
     "backpacks",
     "duffel",
@@ -520,7 +613,7 @@ class JacketDeal:
 
 
 # ---------------------------------------------------------------------------
-# Brand, gender, size, and jacket filtering
+# Brand, gender, size, and jacket/fleece filtering
 # ---------------------------------------------------------------------------
 
 
@@ -581,10 +674,17 @@ def resolve_genders(
     return []
 
 
+def is_fleece_title(title_lower: str) -> bool:
+    """Return True if title matches a known fleece / technical midlayer keyword."""
+    cleaned = re.sub(r"[®™]", "", title_lower)
+    return any(re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", cleaned) for kw in FLEECE_KEYWORDS)
+
+
 def is_eligible_jacket(
     source: JacketSource,
     title: str,
     tags: list[str] | tuple[str, ...] = (),
+    col: CollectionSpec | None = None,
 ) -> tuple[bool, str]:
     title_lower = title.strip().lower()
     if not title_lower:
@@ -595,21 +695,34 @@ def is_eligible_jacket(
         if tag_str and EXCLUDED_TAG_RE.search(tag_str):
             return False, f"excluded by tag '{tag_str}'"
 
-    # Reject standalone shirts (while keeping "overshirt" / "shirt jacket" / "shacket")
+    fleece_match = is_fleece_title(title_lower)
+
+    # Reject standalone shirts (while keeping "overshirt" / "shirt jacket" / "jac-shirt" / "fleece shirt")
     if (
         re.search(r"\bshirt\b", title_lower)
         and "shirt jacket" not in title_lower
         and "overshirt" not in title_lower
         and "jac-shirt" not in title_lower
+        and "fleece shirt" not in title_lower
     ):
         return False, "excluded shirt"
+
+    if not fleece_match:
+        for kw in NON_FLEECE_EXCLUDE_KEYWORDS:
+            if re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", title_lower):
+                return False, f"excluded by non-fleece keyword '{kw}'"
 
     for kw in EXCLUDE_KEYWORDS:
         if re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", title_lower):
             return False, f"excluded by keyword '{kw}'"
 
-    if source.require_jacket_keyword and not any(kw in title_lower for kw in JACKET_KEYWORDS):
-        return False, "missing jacket keyword"
+    req_kw = (col.require_keyword if col is not None else "") or (
+        "jacket" if source.require_jacket_keyword else ""
+    )
+    if req_kw == "fleece" and not fleece_match:
+        return False, "missing fleece keyword"
+    if req_kw == "jacket" and not (fleece_match or any(kw in title_lower for kw in JACKET_KEYWORDS)):
+        return False, "missing jacket/fleece keyword"
 
     return True, ""
 
@@ -763,7 +876,7 @@ def _scan_shopify_source(source: JacketSource) -> tuple[dict[str, JacketDeal], i
             if isinstance(tags, str):
                 tags = [t.strip() for t in tags.split(",") if t.strip()]
 
-            ok, _ = is_eligible_jacket(source, title, tags=tags)
+            ok, _ = is_eligible_jacket(source, title, tags=tags, col=col)
             if not ok:
                 continue
 
@@ -864,7 +977,7 @@ def _scan_arcteryx_outlet(source: JacketSource) -> tuple[dict[str, JacketDeal], 
             if not name or not slug:
                 continue
 
-            ok, _ = is_eligible_jacket(source, name)
+            ok, _ = is_eligible_jacket(source, name, col=col)
             if not ok:
                 continue
 
@@ -1045,7 +1158,7 @@ def _send_email(subject: str, plain_body: str, html_body: str) -> None:
     smtp_user, smtp_pass, recipients = _get_smtp_config()
 
     msg = EmailMessage()
-    msg["From"] = f"Jacket Deals Monitor <{smtp_user}>"
+    msg["From"] = f"Jacket & Fleece Deals Monitor <{smtp_user}>"
     msg["To"] = ", ".join(recipients)
     msg["Subject"] = subject
     msg.set_content(plain_body)
@@ -1077,7 +1190,7 @@ def send_jacket_alerts(new_deals: list[JacketDeal]) -> None:
         item = sorted_deals[0]
         glabel = GENDER_LABELS.get(item.gender, item.gender)
         subject = (
-            f"[Jacket Deal — {glabel}] {item.brand} {item.product_name} — "
+            f"[Jacket/Fleece Deal — {glabel}] {item.brand} {item.product_name} — "
             f"{_format_price(item.price)} ({item.discount_pct:.0f}% off)!"
         )
     else:
@@ -1086,12 +1199,12 @@ def send_jacket_alerts(new_deals: list[JacketDeal]) -> None:
             parts.append(f"Men's M: {len(mens_deals)}")
         if womens_deals:
             parts.append(f"Women's S: {len(womens_deals)}")
-        subject = f"[Jacket Deals] {len(sorted_deals)} New Deals ({', '.join(parts)})!"
+        subject = f"[Jacket & Fleece Deals] {len(sorted_deals)} New Deals ({', '.join(parts)})!"
 
     checked_at = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
     plain_lines = [
-        f"High-End Jacket Deals Alert ({len(sorted_deals)} new deal(s))",
+        f"High-End Jacket & Fleece Deals Alert ({len(sorted_deals)} new deal(s))",
         f"Checked at: {checked_at}",
         "",
     ]
@@ -1161,7 +1274,7 @@ def send_jacket_alerts(new_deals: list[JacketDeal]) -> None:
     html_body = (
         '<html><body style="font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;'
         'color:#111827;max-width:660px;margin:0 auto;padding:16px;">'
-        f'<h2 style="margin:0 0 6px 0;">High-End Jacket Deals Alert ({len(sorted_deals)} new)</h2>'
+        f'<h2 style="margin:0 0 6px 0;">High-End Jacket &amp; Fleece Deals Alert ({len(sorted_deals)} new)</h2>'
         f'<p style="margin:0 0 12px 0;color:#4b5563;font-size:13px;">Checked {html.escape(checked_at)}</p>'
         f"{''.join(html_sections)}"
         "</body></html>"
@@ -1175,11 +1288,11 @@ def send_test_email(
     current_deals: list[JacketDeal],
 ) -> None:
     checked_at = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    subject = "[Jacket Deals] Test Email — Men's M & Women's S Monitor is Active"
+    subject = "[Jacket & Fleece Deals] Test Email — Men's M & Women's S Monitor is Active"
 
     stats_plain = "\n".join(
         f"  - {src.display_name}: "
-        + (f"ERROR: {err}" if err else f"{el_p} jackets checked ({cv} M/S variants), {mc} deal(s)")
+        + (f"ERROR: {err}" if err else f"{el_p} jackets/fleeces checked ({cv} M/S variants), {mc} deal(s)")
         for src, el_p, cv, mc, err in source_stats
     )
     deals_plain = (
@@ -1193,7 +1306,7 @@ def send_test_email(
     )
 
     plain_body = (
-        "Your High-End Jacket Deals Monitor (Men's M & Women's S) is up and running!\n\n"
+        "Your High-End Jacket & Fleece Deals Monitor (Men's M & Women's S) is up and running!\n\n"
         f"Checked at: {checked_at}\n\n"
         f"Monitored stores ({len(source_stats)}):\n{stats_plain}\n\n"
         f"Currently matching in-stock deals ({len(current_deals)} total):\n{deals_plain}\n"
