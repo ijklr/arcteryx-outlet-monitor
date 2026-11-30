@@ -1,6 +1,5 @@
 {
   "in_stock_variant_ids": [
-    "arcteryx_outlet:womens:X000009097011",
     "evo:mens:46284664471702",
     "filson:mens:47394451161240",
     "filson:womens:46358364389528",
@@ -10,21 +9,6 @@
     "gearx:womens:45152402473116"
   ],
   "variants": {
-    "arcteryx_outlet:womens:X000009097011": {
-      "source_id": "arcteryx_outlet",
-      "source_name": "Arc'teryx US Outlet",
-      "brand": "Arc'teryx",
-      "gender": "womens",
-      "product_name": "Liatris Long Coat",
-      "colour": "Rune",
-      "size": "S",
-      "url": "https://outlet.arcteryx.com/us/en/shop/womens/liatris-long-coat-9097",
-      "price": 360.0,
-      "compare_at_price": 750.0,
-      "discount_pct": 52.0,
-      "stock_status": "InStock",
-      "image_url": "https://images.arcteryx.com/F25/1350x1710/Liatris-Long-Coat-W-Rune.jpg"
-    },
     "evo:mens:46284664471702": {
       "source_id": "evo",
       "source_name": "Evo",
