@@ -1,18 +1,16 @@
-# Gear Deals Monitor (Backpacks + High-End Jackets)
+# Gear Deals Monitor (Backpacks + High-End Jackets & Fleeces)
 
-Zero-dependency Python 3 + GitHub Actions monitors that check top outdoor and boutique makers every 10 minutes and email you via Gmail SMTP SSL **only when a rare, deep deal comes in stock**.
+Zero-dependency Python 3 + GitHub Actions monitors that check top outdoor and boutique makers and email you via Gmail SMTP SSL **only when a rare, deep deal comes in stock**. All 3 monitors run together in `.github/workflows/check-all.yml` (triggered via `cron-job.org` every 10 minutes + built-in fallback schedule).
 
 ## Monitors & Thresholds
 
-### 1. Arc'teryx US Outlet Backpacks (`monitor.py` / `.github/workflows/check-packs.yml`)
+### 1. Arc'teryx US Outlet Backpacks (`monitor.py`)
 - **Source:** [`outlet.arcteryx.com/us/en/c/packs`](https://outlet.arcteryx.com/us/en/c/packs) (`__NEXT_DATA__`)
 - **Threshold:** strictly **> 40% off** (`InStock` or `LowStock`)
 - **State file:** `state.json`
-- **Schedule:** `*/10 * * * *`
 
-### 2. Multi-Brand High-End Backpacks (`brands_monitor.py` / `.github/workflows/check-brands.yml`)
+### 2. Multi-Brand High-End Backpacks (`brands_monitor.py`)
 - **State file:** `brands_state.json`
-- **Schedule:** `5,15,25,35,45,55 * * * *` (staggered 5 min from Arc'teryx packs)
 
 | Source / Brand | Threshold | Endpoint |
 |---|---|---|
@@ -44,7 +42,7 @@ Zero-dependency Python 3 + GitHub Actions monitors that check top outdoor and bo
 - **Sizes:** Exact **Men's M** and **Women's S** (clearly separated and badged in alert emails).
 - **Stores:** Arc'teryx US Outlet & Veilance, Evo, Sports Basement, Feathered Friends, Outdoor Gear Exchange (`gearx.com`), Ascent Outdoors, Neptune Mountaineering, Next Adventure, Filson, Stio, Outdoor Research, Cotopaxi, Flylow, and Mission Workshop.
 - **State file:** `jackets_state.json`
-- **Schedule:** `2,12,22,32,42,52 * * * *`
+- **Schedule:** Triggered via unified `.github/workflows/check-all.yml` (fallback `*/30 * * * *` + external `cron-job.org` every 10 min)
 
 | Brand Tier | Brands | Threshold |
 |---|---|---|
@@ -66,11 +64,26 @@ Go to **Settings -> Secrets and variables -> Actions -> New repository secret**:
 - `SMTP_PASS` *(required)*: A 16-character [Gmail App Password](https://myaccount.google.com/apppasswords) (requires 2-Step Verification enabled on your Google account).
 - `NOTIFY_TO` *(optional)*: Destination email address (or comma-separated list). Defaults to `SMTP_USER` if omitted.
 
-All three workflows share the same secrets.
+All workflows share the same secrets.
 
-### 2. Send a Test Email
+### 2. Unthrottled 10-Minute Runs via `cron-job.org`
 
-Open **Actions**, choose any workflow, click **Run workflow**, check **Send a test email**, and run.
+GitHub throttles built-in `schedule:` crons, so `.github/workflows/check-all.yml` runs all 3 monitors in one job and accepts `workflow_dispatch` API triggers:
+
+1. Create a fine-grained token at https://github.com/settings/personal-access-tokens/new scoped **only** to `arcteryx-outlet-monitor` with **Repository permissions -> Actions: Read and write**.
+2. On https://cron-job.org, create a cronjob every **10 minutes** with:
+   - **URL:** `https://api.github.com/repos/ijklr/arcteryx-outlet-monitor/actions/workflows/check-all.yml/dispatches`
+   - **Request method:** `POST`
+   - **Headers:**
+     - `Authorization`: `Bearer <YOUR_TOKEN>`
+     - `Accept`: `application/vnd.github+json`
+     - `X-GitHub-Api-Version`: `2022-11-28`
+     - `Content-Type`: `application/json`
+   - **Request body:** `{"ref":"main"}`
+
+### 3. Send a Test Email
+
+Open **Actions**, choose **Check All Gear Deals** (or any individual monitor), click **Run workflow**, check **Send test email**, and run.
 
 ## Local Testing
 

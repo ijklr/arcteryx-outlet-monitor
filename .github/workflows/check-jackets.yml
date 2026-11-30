@@ -1,13 +1,11 @@
 name: Check High-End Jacket Deals (Men's M / Women's S)
 
 on:
-  schedule:
-    # Every 10 minutes, staggered from check-packs.yml (:00) and check-brands.yml (:05)
-    - cron: "2,12,22,32,42,52 * * * *"
+  # Scheduled runs are handled by check-all.yml; keep manual trigger here for single-monitor runs.
   workflow_dispatch:
     inputs:
       send_test_email:
-        description: "Send a test email with live Men's M & Women's S jacket scan summary"
+        description: "Send a test email with live Men's M & Women's S jacket & fleece scan summary"
         required: false
         type: boolean
         default: false
@@ -16,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: high-end-jacket-monitor
+  group: gear-deals-monitor
   cancel-in-progress: false
 
 jobs:

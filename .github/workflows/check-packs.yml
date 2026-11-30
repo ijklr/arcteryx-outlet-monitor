@@ -1,8 +1,7 @@
 name: Check Arc'teryx Outlet Packs
 
 on:
-  schedule:
-    - cron: "*/10 * * * *"
+  # Scheduled runs are handled by check-all.yml; keep manual trigger here for single-monitor runs.
   workflow_dispatch:
     inputs:
       send_test_email:
@@ -15,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: arcteryx-outlet-monitor
+  group: gear-deals-monitor
   cancel-in-progress: false
 
 jobs:

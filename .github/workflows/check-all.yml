@@ -1,0 +1,82 @@
+name: Check All Gear Deals
+
+on:
+  # Fallback schedule if external cron is paused; pair with cron-job.org
+  # calling workflow_dispatch every 10 minutes for exact, unthrottled runs.
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      send_test_email:
+        description: "Send test emails for all 3 monitors"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gear-deals-monitor
+  cancel-in-progress: false
+
+jobs:
+  check-all:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run all 3 deal monitors
+        id: monitors
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          NOTIFY_TO: ${{ secrets.NOTIFY_TO }}
+          SEND_TEST_EMAIL: ${{ inputs.send_test_email || 'false' }}
+        run: |
+          status=0
+          extra_flag=""
+          if [ "$SEND_TEST_EMAIL" = "true" ]; then
+            extra_flag="--test-email"
+          fi
+
+          echo "=== 1/3 Arc'teryx Outlet Backpacks ==="
+          python3 monitor.py $extra_flag || status=$?
+
+          echo "=== 2/3 Multi-Brand High-End Backpacks ==="
+          python3 brands_monitor.py $extra_flag || status=$?
+
+          echo "=== 3/3 High-End Jackets & Fleeces (Men's M / Women's S) ==="
+          python3 jackets_monitor.py $extra_flag || status=$?
+
+          echo "exit_code=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push updated state files if changed
+        if: always() && steps.monitors.outcome != 'skipped'
+        run: |
+          changed=$(git status --porcelain state.json brands_state.json jackets_state.json)
+          if [ -z "$changed" ]; then
+            echo "No state changes; skipping commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json brands_state.json jackets_state.json
+          git commit -m "chore: update deal monitor state [skip ci]"
+          git pull --rebase origin "${GITHUB_REF_NAME:-main}"
+          git push
+
+      - name: Fail job if any monitor errored
+        if: steps.monitors.outputs.exit_code != '0'
+        run: |
+          echo "One or more monitors exited with status ${{ steps.monitors.outputs.exit_code }}" >&2
+          exit "${{ steps.monitors.outputs.exit_code }}"
