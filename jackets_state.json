@@ -1,6 +1,7 @@
 {
   "in_stock_variant_ids": [
     "evo:mens:46284664471702",
+    "filson:mens:47394451161240",
     "filson:womens:46358364389528",
     "filson:womens:46358370746520",
     "filson:womens:46358373630104",
@@ -22,6 +23,21 @@
       "discount_pct": 47.6,
       "stock_status": "InStock",
       "image_url": "https://cdn.shopify.com/s/files/1/0679/7882/1782/files/product-image-1285218.jpg?v=1774668695"
+    },
+    "filson:mens:47394451161240": {
+      "source_id": "filson",
+      "source_name": "Filson",
+      "brand": "Filson",
+      "gender": "mens",
+      "product_name": "Mackinaw Wool Caped Jacket - Natural Black Plaid Navy",
+      "colour": "Natural / Black / Navy",
+      "size": "M",
+      "url": "https://www.filson.com/products/mackinaw-wool-caped-jacket-natural-black-plaid-navy?variant=47394451161240",
+      "price": 260.0,
+      "compare_at_price": 650.0,
+      "discount_pct": 60.0,
+      "stock_status": "InStock",
+      "image_url": "https://cdn.shopify.com/s/files/1/0657/0557/4552/files/d8b857e851c7175b728e5487ce1d1f4d44bb3742a2a0a3d945ad57988bbef204.jpg?v=1789428096"
     },
     "filson:womens:46358364389528": {
       "source_id": "filson",
