@@ -1,6 +1,6 @@
 {
   "in_stock_variant_ids": [
-    "arcteryx_outlet:mens:X000010536021",
+    "arcteryx_outlet:womens:X000009863046",
     "evo:mens:46284664471702",
     "filson:womens:46358364389528",
     "filson:womens:46358370746520",
@@ -9,20 +9,20 @@
     "gearx:womens:45152402473116"
   ],
   "variants": {
-    "arcteryx_outlet:mens:X000010536021": {
+    "arcteryx_outlet:womens:X000009863046": {
       "source_id": "arcteryx_outlet",
       "source_name": "Arc'teryx US Outlet",
       "brand": "Arc'teryx",
-      "gender": "mens",
-      "product_name": "Sabre Jacket",
-      "colour": "Vitality / Black Sapphire",
-      "size": "M",
-      "url": "https://outlet.arcteryx.com/us/en/shop/mens/sabre-jacket-0536",
-      "price": 360.0,
-      "compare_at_price": 750.0,
+      "gender": "womens",
+      "product_name": "Beta AR Jacket",
+      "colour": "Tatsu / Olive Moss",
+      "size": "S",
+      "url": "https://outlet.arcteryx.com/us/en/shop/womens/beta-ar-jacket-9863",
+      "price": 312.0,
+      "compare_at_price": 650.0,
       "discount_pct": 52.0,
       "stock_status": "LowStock",
-      "image_url": "https://images.arcteryx.com/F25/1350x1710/Sabre-Jacket-Vitality-Black-Sapphire.jpg"
+      "image_url": "https://images.arcteryx.com/F25/1350x1710/Beta-AR-Jacket-W-Tatsu-Olive-Moss.jpg"
     },
     "evo:mens:46284664471702": {
       "source_id": "evo",
