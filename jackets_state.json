@@ -1,6 +1,7 @@
 {
   "in_stock_variant_ids": [
     "evo:mens:46284664471702",
+    "evo:womens:46353352720534",
     "filson:womens:46358364389528",
     "filson:womens:46358370746520",
     "filson:womens:46358373630104",
@@ -22,6 +23,21 @@
       "discount_pct": 47.6,
       "stock_status": "InStock",
       "image_url": "https://cdn.shopify.com/s/files/1/0679/7882/1782/files/product-image-1285218.jpg?v=1774668695"
+    },
+    "evo:womens:46353352720534": {
+      "source_id": "evo",
+      "source_name": "Evo",
+      "brand": "Helly Hansen",
+      "gender": "womens",
+      "product_name": "Helly Hansen Elevation Infinity Shell Jacket - Women's",
+      "colour": "Deep Fjord",
+      "size": "S",
+      "url": "https://www.evo.com/products/203463-helly-hansen-elevation-infinity-shell-jacket-women-s?variant=46353352720534",
+      "price": 224.95,
+      "compare_at_price": 750.0,
+      "discount_pct": 70.0,
+      "stock_status": "InStock",
+      "image_url": "https://cdn.shopify.com/s/files/1/0679/7882/1782/files/product-image-916527.jpg?v=1767753999"
     },
     "filson:womens:46358364389528": {
       "source_id": "filson",
