@@ -1,5 +1,6 @@
 {
   "in_stock_variant_ids": [
+    "evo:mens:46153337897110",
     "evo:mens:46284664471702",
     "evo:womens:46353352720534",
     "filson:womens:46358364389528",
@@ -9,6 +10,21 @@
     "gearx:womens:45152402473116"
   ],
   "variants": {
+    "evo:mens:46153337897110": {
+      "source_id": "evo",
+      "source_name": "Evo",
+      "brand": "Arc'teryx",
+      "gender": "mens",
+      "product_name": "Arc'teryx Squamish Hoodie - Men's",
+      "colour": "Fluidity",
+      "size": "M",
+      "url": "https://www.evo.com/products/272501-arc-teryx-squamish-hoody-men-s?variant=46153337897110",
+      "price": 101.95,
+      "compare_at_price": 200.0,
+      "discount_pct": 49.0,
+      "stock_status": "InStock",
+      "image_url": "https://cdn.shopify.com/s/files/1/0679/7882/1782/files/product-image-1275457.jpg?v=1772481446"
+    },
     "evo:mens:46284664471702": {
       "source_id": "evo",
       "source_name": "Evo",
