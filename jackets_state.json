@@ -7,7 +7,6 @@
     "filson:womens:46358373630104",
     "filson:womens:49317662490776",
     "filson:womens:49317685624984",
-    "filson:womens:49317696536728",
     "gearx:womens:45150906319004",
     "gearx:womens:45152402473116"
   ],
@@ -116,21 +115,6 @@
       "discount_pct": 60.0,
       "stock_status": "InStock",
       "image_url": "https://cdn.shopify.com/s/files/1/0657/0557/4552/files/2db5680eb257e71a889c354a3b106a358ddf55ca664fc6cce869173e15db4f1d.png?v=1797444370"
-    },
-    "filson:womens:49317696536728": {
-      "source_id": "filson",
-      "source_name": "Filson",
-      "brand": "Filson",
-      "gender": "womens",
-      "product_name": "Women's Lightweight Bomber Jacket - Olive",
-      "colour": "Olive",
-      "size": "S",
-      "url": "https://www.filson.com/products/wmns-lightweight-bomber-jacket-olive?variant=49317696536728",
-      "price": 100.0,
-      "compare_at_price": 250.0,
-      "discount_pct": 60.0,
-      "stock_status": "InStock",
-      "image_url": "https://cdn.shopify.com/s/files/1/0657/0557/4552/files/728c89dbdbe5fe2a97c8f52cd76a51c2ccb579b2bef2479f5517825daa5de856.png?v=1797443652"
     },
     "gearx:womens:45150906319004": {
       "source_id": "gearx",
