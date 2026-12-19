@@ -8,12 +8,10 @@
     "filson:womens:49317654724760",
     "filson:womens:49317662490776",
     "filson:womens:49317681758360",
-    "filson:womens:49317682577560",
     "filson:womens:49317685362840",
     "filson:womens:49317685624984",
     "filson:womens:49317696536728",
     "filson:womens:49317698306200",
-    "filson:womens:49317705285784",
     "gearx:womens:45150906319004",
     "gearx:womens:45152402473116"
   ],
@@ -138,21 +136,6 @@
       "stock_status": "InStock",
       "image_url": "https://cdn.shopify.com/s/files/1/0657/0557/4552/files/3225f5f36dc501f1527cab8c8b74117c760b3ace839bbc98c950118440bc8a72.png?v=1797533478"
     },
-    "filson:womens:49317682577560": {
-      "source_id": "filson",
-      "source_name": "Filson",
-      "brand": "Filson",
-      "gender": "womens",
-      "product_name": "Women's Point Hope Jac-Shirt - Olive",
-      "colour": "Olive",
-      "size": "S",
-      "url": "https://www.filson.com/products/wmns-point-hope-jac-shirt-olive?variant=49317682577560",
-      "price": 110.0,
-      "compare_at_price": 275.0,
-      "discount_pct": 60.0,
-      "stock_status": "InStock",
-      "image_url": "https://cdn.shopify.com/s/files/1/0657/0557/4552/files/e89e714184ed502f8e26f85817bfc957510dcb73277b06a46f8bc9ce8e47f33b.png?v=1797533521"
-    },
     "filson:womens:49317685362840": {
       "source_id": "filson",
       "source_name": "Filson",
@@ -212,21 +195,6 @@
       "discount_pct": 60.0,
       "stock_status": "InStock",
       "image_url": "https://cdn.shopify.com/s/files/1/0657/0557/4552/files/2531f0566789d3d71636efeae534702b412f51eee16ee89e1120cc94e08a8268.png?v=1797443072"
-    },
-    "filson:womens:49317705285784": {
-      "source_id": "filson",
-      "source_name": "Filson",
-      "brand": "Filson",
-      "gender": "womens",
-      "product_name": "Women's Ridgeway Fleece Pullover - Black",
-      "colour": "Black",
-      "size": "S",
-      "url": "https://www.filson.com/products/wmns-ridgeway-fleece-pullover-black?variant=49317705285784",
-      "price": 60.0,
-      "compare_at_price": 150.0,
-      "discount_pct": 60.0,
-      "stock_status": "InStock",
-      "image_url": "https://cdn.shopify.com/s/files/1/0657/0557/4552/files/bc9b781d22600fef086ec949ab3ca19379b4430d8f0a3c7f86376cb07b90f5d6.jpg?v=1797533452"
     },
     "gearx:womens:45150906319004": {
       "source_id": "gearx",
