@@ -6,7 +6,6 @@
     "filson:womens:46358370746520",
     "filson:womens:46358373630104",
     "filson:womens:49317662490776",
-    "filson:womens:49317685624984",
     "gearx:womens:45150906319004",
     "gearx:womens:45152402473116"
   ],
@@ -100,21 +99,6 @@
       "discount_pct": 60.0,
       "stock_status": "InStock",
       "image_url": "https://cdn.shopify.com/s/files/1/0657/0557/4552/files/c4e70ff9c207e52e82d5f52024e753ae0b0965e8666bdd94204acbaa9449446b.png?v=1797533591"
-    },
-    "filson:womens:49317685624984": {
-      "source_id": "filson",
-      "source_name": "Filson",
-      "brand": "Filson",
-      "gender": "womens",
-      "product_name": "Women's Wool-Lined Trench Coat - Marsh Olive",
-      "colour": "Marsh Olive",
-      "size": "S",
-      "url": "https://www.filson.com/products/wmns-wool-lined-trench-coat-marsh-olive?variant=49317685624984",
-      "price": 278.0,
-      "compare_at_price": 695.0,
-      "discount_pct": 60.0,
-      "stock_status": "InStock",
-      "image_url": "https://cdn.shopify.com/s/files/1/0657/0557/4552/files/2db5680eb257e71a889c354a3b106a358ddf55ca664fc6cce869173e15db4f1d.png?v=1797444370"
     },
     "gearx:womens:45150906319004": {
       "source_id": "gearx",
