@@ -1,6 +1,9 @@
 {
   "in_stock_variant_ids": [
     "evo:mens:46284664471702",
+    "evo:womens:46153903440022",
+    "evo:womens:46275422879894",
+    "evo:womens:46284658245782",
     "evo:womens:46353352720534",
     "filson:womens:46358364389528",
     "filson:womens:46358370746520",
@@ -23,6 +26,51 @@
       "discount_pct": 52.9,
       "stock_status": "InStock",
       "image_url": "https://cdn.shopify.com/s/files/1/0679/7882/1782/files/product-image-1285218.jpg?v=1774668695"
+    },
+    "evo:womens:46153903440022": {
+      "source_id": "evo",
+      "source_name": "Evo",
+      "brand": "Arc'teryx",
+      "gender": "womens",
+      "product_name": "Arc'teryx Sentinel Jacket - Women's",
+      "colour": "Copper Sky/Blaze",
+      "size": "S",
+      "url": "https://www.evo.com/products/279618-arc-teryx-sentinel-jacket-women-s?variant=46153903440022",
+      "price": 401.95,
+      "compare_at_price": 750.0,
+      "discount_pct": 46.4,
+      "stock_status": "InStock",
+      "image_url": "https://cdn.shopify.com/s/files/1/0679/7882/1782/files/product-image-1257960.jpg?v=1767739463"
+    },
+    "evo:womens:46275422879894": {
+      "source_id": "evo",
+      "source_name": "Evo",
+      "brand": "Arc'teryx",
+      "gender": "womens",
+      "product_name": "Arc'teryx Sentinel Insulated Anorak - Women's",
+      "colour": "Black",
+      "size": "S",
+      "url": "https://www.evo.com/products/285448-arc-teryx-sentinel-insulated-anorak-women-s?variant=46275422879894",
+      "price": 454.95,
+      "compare_at_price": 850.0,
+      "discount_pct": 46.5,
+      "stock_status": "InStock",
+      "image_url": "https://cdn.shopify.com/s/files/1/0679/7882/1782/files/product-image-1285013.jpg?v=1774668686"
+    },
+    "evo:womens:46284658245782": {
+      "source_id": "evo",
+      "source_name": "Evo",
+      "brand": "Arc'teryx",
+      "gender": "womens",
+      "product_name": "Arc'teryx Sentinel Insulated Anorak - Women's",
+      "colour": "Midnight Frost",
+      "size": "S",
+      "url": "https://www.evo.com/products/285448-arc-teryx-sentinel-insulated-anorak-women-s?variant=46284658245782",
+      "price": 409.95,
+      "compare_at_price": 850.0,
+      "discount_pct": 51.8,
+      "stock_status": "InStock",
+      "image_url": "https://cdn.shopify.com/s/files/1/0679/7882/1782/files/product-image-1285012.jpg?v=1774668688"
     },
     "evo:womens:46353352720534": {
       "source_id": "evo",
