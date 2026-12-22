@@ -1,6 +1,7 @@
 {
   "in_stock_variant_ids": [
     "evo:mens:46284664471702",
+    "evo:womens:46148557045910",
     "evo:womens:46153903440022",
     "evo:womens:46275422879894",
     "evo:womens:46284658245782",
@@ -26,6 +27,21 @@
       "discount_pct": 52.9,
       "stock_status": "InStock",
       "image_url": "https://cdn.shopify.com/s/files/1/0679/7882/1782/files/product-image-1285218.jpg?v=1774668695"
+    },
+    "evo:womens:46148557045910": {
+      "source_id": "evo",
+      "source_name": "Evo",
+      "brand": "Arc'teryx",
+      "gender": "womens",
+      "product_name": "Arc'teryx Rush Jacket - Women's",
+      "colour": "Euphoria/Phantasm",
+      "size": "S",
+      "url": "https://www.evo.com/products/254405-arc-teryx-rush-jacket-women-s?variant=46148557045910",
+      "price": 381.95,
+      "compare_at_price": 700.0,
+      "discount_pct": 45.4,
+      "stock_status": "InStock",
+      "image_url": "https://cdn.shopify.com/s/files/1/0679/7882/1782/files/product-image-1141774.jpg?v=1767734845"
     },
     "evo:womens:46153903440022": {
       "source_id": "evo",
