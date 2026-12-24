@@ -1,6 +1,8 @@
 {
   "in_stock_variant_ids": [
+    "evo:mens:46284661817494",
     "evo:mens:46284664471702",
+    "evo:mens:46284664766614",
     "evo:womens:46148557045910",
     "evo:womens:46153903440022",
     "evo:womens:46275422879894",
@@ -13,6 +15,21 @@
     "gearx:womens:45152402473116"
   ],
   "variants": {
+    "evo:mens:46284661817494": {
+      "source_id": "evo",
+      "source_name": "Evo",
+      "brand": "Arc'teryx",
+      "gender": "mens",
+      "product_name": "Arc'teryx Sabre Print Jacket - Men's",
+      "colour": "Carob Grottoflage",
+      "size": "M",
+      "url": "https://www.evo.com/products/277507-arc-teryx-sabre-print-jacket-men-s?variant=46284661817494",
+      "price": 360.95,
+      "compare_at_price": 800.0,
+      "discount_pct": 54.9,
+      "stock_status": "InStock",
+      "image_url": "https://cdn.shopify.com/s/files/1/0679/7882/1782/files/product-image-1285180.jpg?v=1774668696"
+    },
     "evo:mens:46284664471702": {
       "source_id": "evo",
       "source_name": "Evo",
@@ -27,6 +44,21 @@
       "discount_pct": 52.9,
       "stock_status": "InStock",
       "image_url": "https://cdn.shopify.com/s/files/1/0679/7882/1782/files/product-image-1285218.jpg?v=1774668695"
+    },
+    "evo:mens:46284664766614": {
+      "source_id": "evo",
+      "source_name": "Evo",
+      "brand": "Arc'teryx",
+      "gender": "mens",
+      "product_name": "Arc'teryx Sabre Relaxed Anorak - Men's",
+      "colour": "Black",
+      "size": "M",
+      "url": "https://www.evo.com/products/285449-arc-teryx-sabre-relaxed-anorak-men-s?variant=46284664766614",
+      "price": 411.95,
+      "compare_at_price": 800.0,
+      "discount_pct": 48.5,
+      "stock_status": "InStock",
+      "image_url": "https://cdn.shopify.com/s/files/1/0679/7882/1782/files/product-image-1285202.jpg?v=1774668696"
     },
     "evo:womens:46148557045910": {
       "source_id": "evo",
