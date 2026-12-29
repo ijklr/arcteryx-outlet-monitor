@@ -4,6 +4,7 @@
     "evo:mens:46284664471702",
     "evo:mens:46284664766614",
     "evo:womens:46151212630166",
+    "evo:womens:46153902981270",
     "evo:womens:46153903440022",
     "evo:womens:46275422879894",
     "evo:womens:46284656935062",
@@ -76,6 +77,21 @@
       "discount_pct": 49.6,
       "stock_status": "InStock",
       "image_url": "https://cdn.shopify.com/s/files/1/0679/7882/1782/files/product-image-1256827.jpg?v=1767739420"
+    },
+    "evo:womens:46153902981270": {
+      "source_id": "evo",
+      "source_name": "Evo",
+      "brand": "Arc'teryx",
+      "gender": "womens",
+      "product_name": "Arc'teryx Sentinel Jacket - Women's",
+      "colour": "Midnight Frost",
+      "size": "S",
+      "url": "https://www.evo.com/products/279618-arc-teryx-sentinel-jacket-women-s?variant=46153902981270",
+      "price": 377.95,
+      "compare_at_price": 750.0,
+      "discount_pct": 49.6,
+      "stock_status": "InStock",
+      "image_url": "https://cdn.shopify.com/s/files/1/0679/7882/1782/files/product-image-1257946.jpg?v=1767739461"
     },
     "evo:womens:46153903440022": {
       "source_id": "evo",
